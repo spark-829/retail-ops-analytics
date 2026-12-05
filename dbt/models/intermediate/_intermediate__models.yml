@@ -1,0 +1,19 @@
+version: 2
+
+models:
+  - name: int_daily_demand
+    description: Dense daily demand per stocked item from real sales, with a trailing 28-day average.
+    data_tests:
+      - unique_combination:
+          arguments:
+            combination: [stock_code, demand_date]
+  - name: int_purchase_order_lines
+    description: PO lines joined to headers and summed receipts (synthetic).
+    columns:
+      - name: po_line_id
+        data_tests: [unique, not_null]
+  - name: int_shipments_joined
+    description: Shipments with delivery and freight bill (synthetic).
+    columns:
+      - name: shipment_id
+        data_tests: [unique, not_null]

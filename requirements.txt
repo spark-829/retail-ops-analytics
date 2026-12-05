@@ -1,0 +1,21 @@
+# pipeline
+pandas==3.1.2
+numpy==2.5.5
+pyarrow==26.0.1
+openpyxl==3.1.5
+duckdb==2.0.1
+google-cloud-bigquery==3.47.1
+db-dtypes==1.9.0
+dbt-core==1.12.8
+dbt-bigquery==1.12.5
+dbt-duckdb==1.11.1
+# analysis
+scikit-learn==1.9.1
+matplotlib==3.11.2
+nbformat==5.11.1
+nbconvert==7.17.2
+ipykernel==7.4.0
+# quality
+pytest==9.2.0
+sqlfluff==4.6.0
+sqlfluff-templater-dbt==4.6.0

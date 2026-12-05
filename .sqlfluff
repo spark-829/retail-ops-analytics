@@ -1,0 +1,29 @@
+[sqlfluff]
+# Lints the dbt models as compiled for the local DuckDB target (no cloud login needed).
+templater = dbt
+dialect = duckdb
+max_line_length = 120
+exclude_rules = ST06, AM04, RF04, ST07, ST09, LT05
+large_file_skip_byte_limit = 40000
+
+[sqlfluff:templater:dbt]
+project_dir = dbt
+profiles_dir = dbt
+target = local
+
+[sqlfluff:rules:capitalisation.keywords]
+capitalisation_policy = lower
+[sqlfluff:rules:capitalisation.identifiers]
+extended_capitalisation_policy = lower
+[sqlfluff:rules:capitalisation.functions]
+extended_capitalisation_policy = lower
+[sqlfluff:rules:capitalisation.literals]
+capitalisation_policy = lower
+[sqlfluff:rules:capitalisation.types]
+extended_capitalisation_policy = lower
+[sqlfluff:rules:aliasing.table]
+aliasing = explicit
+[sqlfluff:rules:aliasing.column]
+aliasing = explicit
+[sqlfluff:rules:ambiguous.column_references]
+group_by_and_order_by_style = consistent

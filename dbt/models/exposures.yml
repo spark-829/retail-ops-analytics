@@ -1,0 +1,33 @@
+version: 2
+
+exposures:
+  - name: retail_ops_power_bi
+    label: Retail Ops Power BI report
+    type: dashboard
+    maturity: medium
+    description: Four pages (Sales & returns, Inventory health, Suppliers & freight, Customers), built on the marts only.
+    depends_on:
+      - ref('fct_order_lines')
+      - ref('fct_returns')
+      - ref('fct_inventory_daily')
+      - ref('fct_purchase_orders')
+      - ref('fct_shipments')
+      - ref('fct_customer_cohorts')
+      - ref('dim_date')
+      - ref('dim_product')
+      - ref('dim_supplier')
+      - ref('dim_customer')
+    owner:
+      name: Vicson Yaris
+
+  - name: customer_rfm_churn
+    label: RFM segments and churn model
+    type: ml
+    maturity: medium
+    url: https://github.com/spark-829/retail-ops-analytics/tree/main/analysis
+    description: Python (pandas, scikit-learn) notebook that writes ml.customer_scores back to the warehouse.
+    depends_on:
+      - ref('fct_order_lines')
+      - ref('dim_customer')
+    owner:
+      name: Vicson Yaris

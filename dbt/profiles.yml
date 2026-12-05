@@ -1,0 +1,25 @@
+# Two targets:
+#   local: DuckDB file, no cloud account needed (CI and quick development)
+#   prod:  BigQuery. Auth uses Application Default Credentials:
+#          GitHub Actions gets them keylessly (Workload Identity Federation);
+#          on a laptop run `gcloud auth application-default login` once.
+retail_ops:
+  target: "{{ env_var('DBT_TARGET', 'local') }}"
+  outputs:
+    local:
+      type: duckdb
+      path: "{{ env_var('DUCKDB_PATH', '../data/warehouse.duckdb') }}"
+      schema: main
+      threads: 4
+    prod:
+      type: bigquery
+      method: oauth
+      project: "{{ env_var('GCP_PROJECT_ID', 'set-GCP_PROJECT_ID') }}"
+      dataset: analytics
+      location: "{{ env_var('BQ_LOCATION', 'US') }}"
+      threads: 4
+      job_execution_timeout_seconds: 600
+      job_retries: 1
+      priority: interactive
+      # hard cap per query: a runaway query fails instead of billing (5 GB ~ US$0.03)
+      maximum_bytes_billed: 5000000000

@@ -1,0 +1,14 @@
+data/
+dbt/target/
+dbt/logs/
+dbt/dbt_packages/
+dbt/.user.yml
+logs/
+__pycache__/
+*.pyc
+.venv/
+.ipynb_checkpoints/
+*.duckdb
+*.duckdb.wal
+.env
+*.json.key
