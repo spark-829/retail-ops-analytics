@@ -122,7 +122,7 @@ Product lines only; GBP; data from 2009-12-01 to 2011-12-09.
 6. **Guest checkouts are 22% of lines but 14% of revenue.** They have no customer ID, so they
    are left out of customer metrics.
 
-**Synthetic side (pipeline checks, not findings).** The freight mart flagged 889 of the 892
+**Synthetic side (pipeline checks, not findings).** The freight mart flagged 884 of the 886
 billing errors the generator planted, with no false positives.
 
 ## Tools used
