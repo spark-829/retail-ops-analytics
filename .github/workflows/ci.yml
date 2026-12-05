@@ -80,3 +80,17 @@ jobs:
 
       - name: Score customers (RFM + churn) on DuckDB
         run: python -m analysis.score_customers
+
+      - name: Run the churn notebook and the findings report on the real data
+        run: |
+          python -m analysis.build_notebook
+          jupyter nbconvert --to notebook --execute --inplace analysis/customer_rfm_churn.ipynb
+          python -m analysis.findings > findings.md
+          cat findings.md
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: analysis-outputs
+          path: |
+            analysis/customer_rfm_churn.ipynb
+            findings.md
