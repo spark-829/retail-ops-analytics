@@ -95,6 +95,36 @@ CI ([`ci.yml`](.github/workflows/ci.yml)) rebuilds the whole project on DuckDB o
 cloud cost. It also inserts a bad row and checks that `dbt build` fails, and it checks that the
 freight mart flags the billing errors the generator planted.
 
+## Findings (real data, ranked by impact)
+
+Numbers come from [`docs/findings.md`](docs/findings.md) and the
+[churn notebook](analysis/customer_rfm_churn.ipynb), both produced by CI from the marts.
+Product lines only; GBP; data from 2009-12-01 to 2011-12-09.
+
+1. **Revenue is concentrated in a few customers.** The top 10% of customers bring 63% of net
+   revenue and the top 1% bring 31%. The RFM "Champions" segment (1,305 of 5,852 scored customers)
+   holds 69% of revenue. Ireland (EIRE) is the largest market outside the UK at about £603k,
+   from just 3 customers.
+2. **The year peaks hard in autumn.** Net revenue averaged about £708k a month from May to
+   August 2011, then reached £1.43M in November, roughly double, so stock planning
+   has to start in late summer.
+3. **The 2011 return rate looks twice as high, but it isn't.** Returns were 4.8% of gross sales
+   in 2011 against 2.5% in 2010. Two order lines explain the jump: 80,995 "Paper craft, little
+   birdie" and 74,215 ceramic storage jars, each cancelled straight after ordering, £245,653
+   between them. Without lines of 10,000+ units, the 2011 rate is 2.3%, slightly below 2010.
+   A returns KPI needs an outlier rule.
+4. **About a fifth of new customers come back the next month.** On average 21% of a monthly
+   cohort buys again in month 1, and about 17% in months 6 and 12 (cohorts from January 2010).
+5. **A churn model adds a little over a simple recency rule.** For "no order in the next 90
+   days", gradient boosting scores ROC-AUC 0.79 against 0.76 for days-since-last-order alone,
+   with better-calibrated probabilities (Brier 0.198 against 0.262). Recency carries most of
+   the signal. The notebook lists what the model can't do.
+6. **Guest checkouts are 22% of lines but 14% of revenue.** They have no customer ID, so they
+   are left out of customer metrics.
+
+**Synthetic side (pipeline checks, not findings).** The freight mart flagged 889 of the 892
+billing errors the generator planted, with no false positives.
+
 ## Tools used
 
 Python 3.12, pandas, google-cloud-bigquery, DuckDB, dbt Core with dbt-bigquery and
