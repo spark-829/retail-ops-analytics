@@ -10,5 +10,4 @@ select
     {{ to_int('units') }} as units,
     {{ to_num('freight_quoted_gbp') }} as freight_quoted_gbp,
     _loaded_at
-from {{ source('erp', 'erp_shipments') }}
-{{ keep_latest(['trim(shipment_id)']) }}
+from {{ latest_rows(source('erp', 'erp_shipments'), ['trim(shipment_id)']) }}

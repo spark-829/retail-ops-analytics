@@ -4,7 +4,7 @@
 with orders as (
     select distinct
         customer_id,
-        {{ dbt.date_trunc('month', 'invoice_date') }} as order_month
+        {{ month_start('invoice_date') }} as order_month
     from {{ ref('fct_order_lines') }}
     where line_type = 'sale' and customer_id is not null
 ),

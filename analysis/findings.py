@@ -50,6 +50,20 @@ def main() -> None:
         from {marts}.fct_order_lines where line_category = 'product'
         group by 1 order by 1""")))
 
+    out.append("\n### Return rate without bulk cancellations (single return lines of 10,000+ units)\n")
+    out.append(table(q("""
+        with y as (
+            select extract(year from invoice_date) as year, line_type, quantity, line_amount_gbp
+            from {marts}.fct_order_lines where line_category = 'product')
+        select year,
+               sum(case when line_type = 'return' and -quantity >= 10000 then 1 else 0 end) as bulk_return_lines,
+               round(-sum(case when line_type = 'return' and -quantity >= 10000 then line_amount_gbp else 0 end), 0)
+                   as bulk_returns_gbp,
+               round(-sum(case when line_type = 'return' and -quantity < 10000 then line_amount_gbp else 0 end)
+                     / sum(case when line_type = 'sale' and quantity < 10000 then line_amount_gbp else 0 end), 4)
+                   as return_rate_excl_bulk
+        from y group by 1 order by 1""")))
+
     out.append("\n### Monthly net revenue, last 13 full months\n")
     out.append(table(q("""
         select d.year_month, round(sum(f.line_amount_gbp), 0) as net_gbp

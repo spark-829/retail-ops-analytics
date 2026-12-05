@@ -4,5 +4,4 @@ select
     {{ parse_any_date('delivered_date') }} as delivered_date,
     trim(pod_signed) = 'Y' as is_pod_signed,
     _loaded_at
-from {{ source('erp', 'erp_deliveries') }}
-{{ keep_latest(['trim(shipment_id)']) }}
+from {{ latest_rows(source('erp', 'erp_deliveries'), ['trim(shipment_id)']) }}

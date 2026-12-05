@@ -7,7 +7,7 @@ select
     extract(year from date_day) as year,
     extract(quarter from date_day) as quarter,
     extract(month from date_day) as month,
-    {{ dbt.date_trunc('month', 'date_day') }} as month_start,
+    {{ month_start('date_day') }} as month_start,
     {{ fmt_date('date_day', '%Y-%m') }} as year_month,
     {{ fmt_date('date_day', '%b %Y') }} as month_label,
     {{ iso_dow('date_day') }} as iso_day_of_week,

@@ -6,5 +6,4 @@ select
     trim(payment_terms) as payment_terms,
     {{ parse_any_date('extract_date') }} as extract_date,
     _loaded_at
-from {{ source('erp', 'erp_suppliers') }}
-{{ keep_latest(['trim(supplier_id)']) }}
+from {{ latest_rows(source('erp', 'erp_suppliers'), ['trim(supplier_id)']) }}

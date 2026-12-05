@@ -6,5 +6,4 @@ select
     {{ parse_any_date('ship_date') }} as ship_date,
     {{ to_num('amount_billed_gbp') }} as freight_billed_gbp,
     _loaded_at
-from {{ source('erp', 'erp_freight_bills') }}
-{{ keep_latest(['trim(shipment_id)']) }}
+from {{ latest_rows(source('erp', 'erp_freight_bills'), ['trim(shipment_id)']) }}

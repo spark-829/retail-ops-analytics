@@ -14,5 +14,4 @@ select
     cast(_data_date as date) as extract_date,
     _source_file,
     _loaded_at
-from {{ source('erp', 'erp_items') }}
-{{ keep_latest([clean_code('item_code'), '_data_date']) }}
+from {{ latest_rows(source('erp', 'erp_items'), [clean_code('item_code'), '_data_date']) }}

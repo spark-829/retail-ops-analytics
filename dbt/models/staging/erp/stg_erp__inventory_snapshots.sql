@@ -11,5 +11,4 @@ select
     {{ to_int('reorder_point') }} as reorder_point,
     _source_file,
     _loaded_at
-from {{ source('erp', 'erp_inventory_snapshots') }}
-{{ keep_latest([clean_code('item_code'), parse_any_date('snapshot_date'), 'trim(warehouse)']) }}
+from {{ latest_rows(source('erp', 'erp_inventory_snapshots'), [clean_code('item_code'), parse_any_date('snapshot_date'), 'trim(warehouse)']) }}
