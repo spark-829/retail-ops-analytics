@@ -114,26 +114,26 @@
 
 | carrier         | shipments   |   billing_exceptions | overbilled_gbp   |   on_time_rate |
 |:----------------|:------------|---------------------:|:-----------------|---------------:|
-| SwiftFreight    | 1,866       |                  618 | 12,154           |          0.875 |
-| EuroLink Cargo  | 1,674       |                  111 | 2,851            |          0.857 |
-| Albion Couriers | 19,257      |                   79 | 915              |          0.936 |
-| Parcelway       | 19,125      |                   81 | 900              |          0.895 |
+| SwiftFreight    | 1,903       |                  640 | 11,338           |          0.883 |
+| EuroLink Cargo  | 1,636       |                   99 | 2,041            |          0.875 |
+| Parcelway       | 19,007      |                   71 | 820              |          0.899 |
+| Albion Couriers | 19,363      |                   74 | 775              |          0.938 |
 
 | supplier_name           | po_lines   |   on_time_rate |   avg_fill_rate |   avg_lead_days |
 |:------------------------|:-----------|---------------:|----------------:|----------------:|
-| Shenmao Trading Co      | 479        |          0.706 |           0.98  |            36   |
-| Brightwater Ceramics    | 752        |          0.774 |           0.981 |            14.4 |
-| Marisol Imports         | 719        |          0.782 |           0.984 |            16.4 |
-| Larkfield Home & Garden | 882        |          0.839 |           0.978 |            10   |
-| Pinecrest Toys          | 821        |          0.856 |           0.989 |            12.9 |
-| Thornbury Metalcraft    | 1,004      |          0.882 |           0.983 |            10.7 |
-| Nordvik Textiles AS     | 833        |          0.885 |           0.989 |            11.7 |
-| Ostara Candle Works     | 1,014      |          0.911 |           0.986 |             8.7 |
-| Vellum & Thread         | 1,002      |          0.92  |           0.993 |             7.5 |
-| Halden Giftware Ltd     | 999        |          0.926 |           0.991 |             6.5 |
-| Kestrel Paper Goods     | 974        |          0.961 |           0.989 |             5.2 |
-| Crestmoor Packaging     | 1,064      |          0.967 |           0.995 |             4.2 |
+| Shenmao Trading Co      | 487        |          0.676 |           0.978 |            36.2 |
+| Marisol Imports         | 716        |          0.785 |           0.984 |            16.3 |
+| Brightwater Ceramics    | 746        |          0.792 |           0.981 |            14.4 |
+| Pinecrest Toys          | 827        |          0.869 |           0.989 |            12.8 |
+| Larkfield Home & Garden | 913        |          0.877 |           0.984 |             9.8 |
+| Nordvik Textiles AS     | 822        |          0.884 |           0.992 |            11.8 |
+| Thornbury Metalcraft    | 1,007      |          0.891 |           0.984 |            10.7 |
+| Vellum & Thread         | 994        |          0.916 |           0.993 |             7.6 |
+| Ostara Candle Works     | 1,012      |          0.921 |           0.985 |             8.5 |
+| Halden Giftware Ltd     | 1,001      |          0.921 |           0.99  |             6.5 |
+| Kestrel Paper Goods     | 956        |          0.951 |           0.986 |             5.3 |
+| Crestmoor Packaging     | 1,088      |          0.97  |           0.993 |             4.2 |
 
 |   stockout_day_share |   below_rop_share |   items | item_days   |
 |---------------------:|------------------:|--------:|:------------|
-|               0.0493 |            0.2799 |     500 | 369,500     |
+|               0.0481 |            0.2801 |     500 | 369,500     |
