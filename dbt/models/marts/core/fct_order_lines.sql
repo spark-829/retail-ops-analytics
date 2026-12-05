@@ -37,6 +37,4 @@ where
     and invoice_date is not null
     and line_category not in ('test', 'bad_debt')
     and not (not is_cancellation and quantity < 0)
-    {% if is_incremental() %}
-        and _loaded_at > (select max(this_run._loaded_at) from {{ this }} as this_run)
-    {% endif %}
+    and {{ new_rows_since_last_run() }}

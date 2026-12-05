@@ -78,3 +78,17 @@ qualify row_number() over (
     order by _loaded_at desc, _source_file desc, _row_number desc
 ) = 1
 {%- endmacro %}
+
+{#- Incremental filter: rows loaded since the last run (and, optionally, the last N
+    business days again). Returns `true` on a full build, so models need no jinja blocks. -#}
+{% macro new_rows_since_last_run(loaded_col='_loaded_at', date_col=none, this_date_col=none, lookback_days=0) -%}
+{%- if is_incremental() -%}
+({{ loaded_col }} > (select max(this_run._loaded_at) from {{ this }} as this_run)
+{%- if date_col %}
+    or {{ date_col }} >= (select {{ dbt.dateadd('day', -lookback_days, 'max(this_run.' ~ this_date_col ~ ')') }} from {{ this }} as this_run)
+{%- endif -%}
+)
+{%- else -%}
+true
+{%- endif -%}
+{%- endmacro %}

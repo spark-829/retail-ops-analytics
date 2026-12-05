@@ -33,8 +33,4 @@ select
 from {{ ref('stg_erp__inventory_snapshots') }} as s
 left join {{ ref('int_daily_demand') }} as d
     on d.stock_code = s.stock_code and d.demand_date = s.snapshot_date
-{% if is_incremental() %}
-    where
-        s._loaded_at > (select max(this_run._loaded_at) from {{ this }} as this_run)
-        or s.snapshot_date >= (select {{ dbt.dateadd("day", -3, "max(this_run.snapshot_date)") }} from {{ this }} as this_run)
-{% endif %}
+where {{ new_rows_since_last_run('s._loaded_at', 's.snapshot_date', 'snapshot_date', 3) }}
