@@ -129,8 +129,8 @@
 | Nordvik Textiles AS     | 822        |          0.884 |           0.992 |            11.8 |
 | Thornbury Metalcraft    | 1,007      |          0.891 |           0.984 |            10.7 |
 | Vellum & Thread         | 994        |          0.916 |           0.993 |             7.6 |
-| Halden Giftware Ltd     | 1,001      |          0.921 |           0.99  |             6.5 |
 | Ostara Candle Works     | 1,012      |          0.921 |           0.985 |             8.5 |
+| Halden Giftware Ltd     | 1,001      |          0.921 |           0.99  |             6.5 |
 | Kestrel Paper Goods     | 956        |          0.951 |           0.986 |             5.3 |
 | Crestmoor Packaging     | 1,088      |          0.97  |           0.993 |             4.2 |
 
