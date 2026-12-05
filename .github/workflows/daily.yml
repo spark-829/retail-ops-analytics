@@ -61,7 +61,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: data/cache
-          key: online-retail-ii-v1
+          key: online-retail-ii-v2
 
       - name: Fetch source and generate synthetic ERP exports
         run: |

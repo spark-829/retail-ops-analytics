@@ -20,6 +20,7 @@ Usage: python -m ingest.generate_erp
 """
 from __future__ import annotations
 
+import hashlib
 import logging
 import math
 import shutil
@@ -126,17 +127,27 @@ class Writer:
 
 
 def load_orders() -> pd.DataFrame:
+    """Read the real orders in a canonical form, so the output never depends on the
+    row order or number formatting of the cached copy."""
     df = pd.read_parquet(CACHE_DIR / "online_retail_ii.parquet")
+    df = df.drop(columns=["source_sheet"], errors="ignore").fillna("").astype(str)
+    df["Customer ID"] = df["Customer ID"].str.strip().str.replace(r"\.0$", "", regex=True)
     df["InvoiceDate"] = pd.to_datetime(df["InvoiceDate"])
     df["Quantity"] = pd.to_numeric(df["Quantity"], errors="coerce")
-    df["Price"] = pd.to_numeric(df["Price"], errors="coerce")
-    df["StockCode"] = df["StockCode"].astype(str).str.strip().str.upper()
+    df["Price"] = pd.to_numeric(df["Price"], errors="coerce").round(4)
+    df["StockCode"] = df["StockCode"].str.strip().str.upper()
+    df = df.sort_values(["InvoiceDate", "Invoice", "StockCode", "Quantity", "Price", "Description",
+                         "Customer ID", "Country"], kind="mergesort", na_position="first").reset_index(drop=True)
     df["day"] = df["InvoiceDate"].dt.date
+    fingerprint = hashlib.sha256(pd.util.hash_pandas_object(
+        df[["Invoice", "StockCode", "Quantity", "Price", "Customer ID"]], index=False).values.tobytes()).hexdigest()
+    log.info("input rows=%d fingerprint=%s", len(df), fingerprint[:16])
     return df
 
 
 def build_items(sales: pd.DataFrame, rng) -> dict[str, Item]:
-    top = sales.groupby("StockCode").size().sort_values(ascending=False).head(N_TRACKED_SKUS).index
+    counts = sales.groupby("StockCode").size().reset_index(name="n")
+    top = counts.sort_values(["n", "StockCode"], ascending=[False, True], kind="mergesort").head(N_TRACKED_SKUS)["StockCode"]
     items = {}
     for i, sku in enumerate(sorted(top)):
         s = sales[sales["StockCode"] == sku]
