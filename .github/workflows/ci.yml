@@ -1,0 +1,82 @@
+# Every push and pull request: unit tests, SQL lint, and a full rebuild on DuckDB with
+# the real dataset (no cloud account or cost). Also proves that bad data fails the build.
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  AS_OF: "2011-12-09"
+  DBT_TARGET: local
+  DUCKDB_PATH: ${{ github.workspace }}/data/warehouse.duckdb
+  DBT_PROFILES_DIR: ${{ github.workspace }}/dbt
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+
+      - name: Unit tests (loader, generator)
+        run: pytest
+
+      - name: Cache source dataset
+        uses: actions/cache@v4
+        with:
+          path: data/cache
+          key: online-retail-ii-v1
+
+      - name: Fetch Online Retail II and generate synthetic ERP exports
+        run: |
+          python -m ingest.fetch_online_retail
+          python -m ingest.generate_erp
+
+      - name: Load raw tables (DuckDB)
+        run: python -m ingest.load --target duckdb
+
+      - name: SQL lint (sqlfluff)
+        run: sqlfluff lint dbt/models dbt/tests
+
+      - name: dbt build (models, snapshot, tests)
+        working-directory: dbt
+        run: dbt build
+
+      - name: Freight check finds the planted billing errors
+        run: python -m tests.check_freight_exceptions
+
+      - name: Bad data must fail the build
+        working-directory: dbt
+        run: |
+          python - <<'PY'
+          import duckdb, os
+          con = duckdb.connect(os.environ["DUCKDB_PATH"])
+          con.execute("""insert into raw.erp_inventory_snapshots (snapshot_date, item_code, on_hand_qty,
+              allocated_qty, on_order_qty, reorder_point, warehouse, _source_file, _data_date,
+              _release_date, _row_number, _loaded_at)
+              values ('2011-12-09', '85123A', '-5', '0', '0', '10', 'CANARY', 'canary.csv',
+              '2011-12-09', '2011-12-09', 1, now())""").fetchall()
+          PY
+          if dbt build --select stg_erp__inventory_snapshots+ --exclude snap_items; then
+            echo "::error::dbt build passed with a negative on-hand row; tests are not guarding the data"
+            exit 1
+          fi
+          echo "dbt build failed on the bad row, as it should."
+
+      - name: Score customers (RFM + churn) on DuckDB
+        run: python -m analysis.score_customers

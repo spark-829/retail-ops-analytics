@@ -1,0 +1,134 @@
+version: 2
+
+models:
+  - name: stg_erp__items
+    description: Every item master extract (synthetic), typed; one row per item per weekly extract.
+    data_tests:
+      - unique_combination:
+          arguments:
+            combination: [stock_code, extract_date]
+    columns:
+      - name: stock_code
+        data_tests: [not_null]
+      - name: supplier_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_erp__suppliers')
+                field: supplier_id
+      - name: reorder_point
+        data_tests: [not_null, not_negative]
+
+  - name: stg_erp__items_current
+    description: Latest version of each stocked item (synthetic). Feeds the SCD2 snapshot.
+    columns:
+      - name: stock_code
+        data_tests: [unique, not_null]
+
+  - name: stg_erp__suppliers
+    description: Supplier master (synthetic), latest extract.
+    columns:
+      - name: supplier_id
+        data_tests: [unique, not_null]
+      - name: promised_lead_time_days
+        data_tests: [not_null, not_negative]
+
+  - name: stg_erp__inventory_snapshots
+    description: >
+      Daily start-of-day stock per item (synthetic). Old and new column names from the
+      2011-03-01 ERP upgrade are merged; duplicate and re-sent rows are dropped.
+    columns:
+      - name: inventory_snapshot_id
+        data_tests: [unique, not_null]
+      - name: snapshot_date
+        description: Parsed from DD/MM/YYYY (before the upgrade) or ISO (after).
+        data_tests: [not_null]
+      - name: on_hand_qty
+        data_tests: [not_null, not_negative]
+      - name: allocated_qty
+        data_tests: [not_null, not_negative]
+    data_tests:
+      - expression_is_true:
+          arguments:
+            expression: "allocated_qty <= on_hand_qty"
+
+  - name: stg_erp__purchase_orders
+    description: Purchase order headers (synthetic).
+    columns:
+      - name: po_number
+        data_tests: [unique, not_null]
+      - name: supplier_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('stg_erp__suppliers')
+                field: supplier_id
+      - name: order_date
+        data_tests: [not_null]
+      - name: promised_date
+        data_tests: [not_null]
+
+  - name: stg_erp__po_lines
+    description: Purchase order lines (synthetic).
+    columns:
+      - name: po_line_id
+        data_tests: [unique, not_null]
+      - name: po_number
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('stg_erp__purchase_orders')
+                field: po_number
+      - name: qty_ordered
+        data_tests: [not_null, not_negative]
+
+  - name: stg_erp__po_receipts
+    description: Goods received (synthetic).
+    columns:
+      - name: po_line_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_erp__po_lines')
+                field: po_line_id
+      - name: received_date
+        data_tests: [not_null]
+
+  - name: stg_erp__shipments
+    description: Outbound shipments (synthetic), one per real invoice.
+    columns:
+      - name: shipment_id
+        data_tests: [unique, not_null]
+      - name: carrier
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["Albion Couriers", "Parcelway", "EuroLink Cargo", "SwiftFreight"]
+      - name: ship_date
+        data_tests: [not_null]
+      - name: freight_quoted_gbp
+        data_tests: [not_null, not_negative]
+
+  - name: stg_erp__deliveries
+    description: Proof-of-delivery events (synthetic).
+    columns:
+      - name: shipment_id
+        data_tests:
+          - unique
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_erp__shipments')
+                field: shipment_id
+              config:
+                severity: warn  # a delivery can arrive before its late shipment file
+
+  - name: stg_erp__freight_bills
+    description: Carrier freight invoice lines (synthetic). Dates use DD-Mon-YYYY.
+    columns:
+      - name: shipment_id
+        data_tests: [unique, not_null]
+      - name: freight_billed_gbp
+        data_tests: [not_null, not_negative]

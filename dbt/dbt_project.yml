@@ -1,0 +1,41 @@
+name: retail_ops
+version: "1.0.0"
+config-version: 2
+profile: retail_ops
+
+model-paths: ["models"]
+macro-paths: ["macros"]
+snapshot-paths: ["snapshots"]
+test-paths: ["tests"]
+seed-paths: ["seeds"]
+analysis-paths: ["analyses"]
+target-path: target
+clean-targets: [target, dbt_packages, logs]
+
+vars:
+  # last business date in the source data; "recent" metrics are measured from here
+  dataset_end_date: "2011-12-09"
+  # freight bills differing from the quote by more than this are exceptions
+  freight_tolerance_pct: 0.02
+  freight_tolerance_gbp: 0.50
+
+models:
+  retail_ops:
+    +persist_docs: {relation: true, columns: true}
+    staging:
+      +schema: staging
+      +materialized: view
+    intermediate:
+      +schema: intermediate
+      +materialized: view
+    marts:
+      +schema: marts
+      +materialized: table
+
+snapshots:
+  retail_ops:
+    +schema: snapshots
+
+data_tests:
+  retail_ops:
+    +store_failures: false

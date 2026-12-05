@@ -1,0 +1,32 @@
+version: 2
+
+models:
+  - name: stg_online_retail__invoice_lines
+    description: >
+      Real invoice lines, typed. Cancellations ("C" invoices, negative quantities) and
+      non-product codes (postage, fees, manual adjustments) are kept and labelled;
+      exact duplicate rows are collapsed. Customer ID is null for guest checkouts.
+    columns:
+      - name: order_line_id
+        description: Hash of all business columns; unique after duplicates are removed.
+        data_tests: [unique, not_null]
+      - name: invoice_no
+        data_tests: [not_null]
+      - name: invoice_date
+        data_tests: [not_null]
+      - name: stock_code
+        data_tests: [not_null]
+      - name: quantity
+        data_tests: [not_null]
+      - name: line_category
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [product, postage, manual, fee, discount, samples, bad_debt, adjustment, test, gift_voucher, other]
+    data_tests:
+      - expression_is_true:
+          arguments:
+            expression: "quantity < 0"
+            where: "is_cancellation"
+          config:
+            severity: warn

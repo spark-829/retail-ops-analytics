@@ -1,0 +1,130 @@
+# Daily production run on BigQuery: load the next replayed business day, build and
+# test with dbt, score customers, and publish the dbt docs site. Any failed step
+# (including a failed dbt test) fails the run and GitHub emails the repo owner.
+# Also runs when pipeline code lands on main, so prod always matches the code.
+name: daily
+
+on:
+  schedule:
+    - cron: "30 21 * * *"   # 21:30 UTC = 05:30 in Manila
+  push:
+    branches: [main]
+    paths: ["ingest/**", "dbt/**", "analysis/**", "requirements.txt", ".github/workflows/daily.yml"]
+  workflow_dispatch:
+    inputs:
+      full_refresh:
+        description: "Rebuild incremental models from scratch"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  id-token: write   # keyless login to Google Cloud
+  pages: write
+
+concurrency:
+  group: daily
+  cancel-in-progress: false
+
+# Not secrets: Workload Identity Federation only accepts tokens from this repository.
+# Repository variables with the same names override these defaults.
+env:
+  GCP_PROJECT_ID: ${{ vars.GCP_PROJECT_ID || 'retail-ops-1205-9343' }}
+  GCP_SERVICE_ACCOUNT: ${{ vars.GCP_SERVICE_ACCOUNT || 'dbt-runner@retail-ops-1205-9343.iam.gserviceaccount.com' }}
+  GCP_WIF_PROVIDER: ${{ vars.GCP_WIF_PROVIDER || 'projects/399954738211/locations/global/workloadIdentityPools/github/providers/retail-ops' }}
+  # true = free BigQuery sandbox (no DML): full refresh, no snapshot, no partitions
+  BQ_SANDBOX: ${{ vars.BQ_SANDBOX || 'true' }}
+  BQ_LOCATION: US
+  DBT_TARGET: prod
+  DBT_PROFILES_DIR: ${{ github.workspace }}/dbt
+  REPLAY_START: ${{ vars.REPLAY_START || '2026-12-07' }}
+
+jobs:
+  pipeline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+
+      - name: Log in to Google Cloud (Workload Identity Federation, no key)
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ env.GCP_WIF_PROVIDER }}
+          service_account: ${{ env.GCP_SERVICE_ACCOUNT }}
+
+      - name: Cache source dataset
+        uses: actions/cache@v4
+        with:
+          path: data/cache
+          key: online-retail-ii-v1
+
+      - name: Fetch source and generate synthetic ERP exports
+        run: |
+          python -m ingest.fetch_online_retail
+          python -m ingest.generate_erp
+
+      - name: Load new files into BigQuery raw
+        run: python -m ingest.load --target bigquery
+
+      - name: Source freshness
+        working-directory: dbt
+        run: dbt source freshness || echo "::warning::source freshness warning"
+
+      - name: dbt build (models, snapshot, tests)
+        working-directory: dbt
+        run: |
+          if [ "$BQ_SANDBOX" = "true" ]; then
+            echo "BigQuery sandbox: full refresh, snapshot skipped (the snapshot runs in CI on DuckDB)"
+            dbt build --full-refresh --exclude snap_items
+          else
+            dbt build ${{ inputs.full_refresh && '--full-refresh' || '' }}
+          fi
+
+      - name: Score customers (RFM + churn) into ml.customer_scores
+        run: python -m analysis.score_customers
+
+      - name: Generate dbt docs
+        working-directory: dbt
+        run: |
+          dbt docs generate --static
+          mkdir -p ../site
+          cp target/static_index.html ../site/index.html
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+      - name: Run summary
+        if: always()
+        working-directory: dbt
+        run: |
+          python - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import json, pathlib
+          p = pathlib.Path("target/run_results.json")
+          if p.exists():
+              r = json.loads(p.read_text())["results"]
+              counts = {}
+              for x in r:
+                  counts[x["status"]] = counts.get(x["status"], 0) + 1
+              print("### dbt results\n")
+              for k, v in sorted(counts.items()):
+                  print(f"- {k}: {v}")
+          PY
+
+  # Separate job so a docs-publishing problem (for example GitHub Pages not switched on
+  # yet) never marks the data pipeline as failed.
+  docs:
+    needs: pipeline
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4

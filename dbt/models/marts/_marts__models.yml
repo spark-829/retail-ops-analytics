@@ -1,0 +1,178 @@
+version: 2
+
+models:
+  # ---------- core ----------
+  - name: dim_date
+    description: Calendar from 2009-12-01 to 2011-12-31.
+    columns:
+      - name: date_day
+        data_tests: [unique, not_null]
+
+  - name: dim_product
+    description: >
+      Every stock code on a real invoice (products and service codes such as POSTAGE).
+      The 500 stocked items also carry current SYNTHETIC ERP attributes from snap_items.
+    columns:
+      - name: stock_code
+        data_tests: [unique, not_null]
+      - name: supplier_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_supplier')
+                field: supplier_id
+
+  - name: dim_supplier
+    description: Synthetic suppliers.
+    columns:
+      - name: supplier_id
+        data_tests: [unique, not_null]
+
+  - name: dim_customer
+    description: One row per known customer with lifetime totals measured to 2011-12-09.
+    columns:
+      - name: customer_id
+        data_tests: [unique, not_null]
+      - name: order_count
+        data_tests: [not_negative]
+
+  - name: fct_order_lines
+    description: >
+      Real invoice lines net of returns (sales positive, returns negative). Incremental
+      (merge on order_line_id, partitioned by month on BigQuery).
+    columns:
+      - name: order_line_id
+        data_tests: [unique, not_null]
+      - name: invoice_date
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_day
+      - name: stock_code
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_product')
+                field: stock_code
+      - name: customer_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_customer')
+                field: customer_id
+      - name: line_type
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [sale, return]
+    data_tests:
+      - expression_is_true:
+          arguments:
+            expression: "(line_type = 'sale' and quantity >= 0) or (line_type = 'return' and quantity < 0)"
+
+  - name: fct_returns
+    description: Returned or cancelled lines as positive quantities and values.
+    columns:
+      - name: order_line_id
+        data_tests: [unique, not_null]
+      - name: qty_returned
+        data_tests: [not_negative]
+
+  # ---------- operations (synthetic ERP side) ----------
+  - name: fct_inventory_daily
+    description: >
+      Daily stock health per stocked item: available stock, days of cover, stock-outs
+      (real demand above synthetic on-hand) and below-reorder-point flags. Incremental.
+    columns:
+      - name: inventory_snapshot_id
+        data_tests: [unique, not_null]
+      - name: stock_code
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_product')
+                field: stock_code
+      - name: snapshot_date
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_day
+      - name: on_hand_qty
+        description: Business rule - stock on hand is never negative.
+        data_tests: [not_null, not_negative]
+      - name: available_qty
+        data_tests: [not_negative]
+
+  - name: fct_purchase_orders
+    description: One row per purchase order line with on-time, in-full, fill rate and lead time.
+    columns:
+      - name: po_line_id
+        data_tests: [unique, not_null]
+      - name: supplier_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_supplier')
+                field: supplier_id
+      - name: stock_code
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_product')
+                field: stock_code
+      - name: lead_time_days
+        data_tests: [not_negative]
+    data_tests:
+      - expression_is_true:
+          description: Business rule - receipts never exceed the order by more than 5%.
+          arguments:
+            expression: "qty_received <= qty_ordered * 1.05"
+
+  - name: fct_shipments
+    description: >
+      One row per shipment: on-time delivery and freight billing validation. A bill is an
+      exception when it differs from the quote by more than max(GBP 0.50, 2%).
+    columns:
+      - name: shipment_id
+        data_tests: [unique, not_null]
+      - name: carrier
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["Albion Couriers", "Parcelway", "EuroLink Cargo", "SwiftFreight"]
+      - name: ship_zone
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [UK, Europe, Rest of world]
+      - name: transit_days
+        data_tests: [not_negative]
+    data_tests:
+      - expression_is_true:
+          description: Business rule - nothing is delivered before it ships.
+          arguments:
+            expression: "delivered_date is null or delivered_date >= ship_date"
+      - share_below:
+          description: Alert if more than 25% of bills are exceptions (a sign the quote table is broken).
+          arguments:
+            condition: "is_billing_exception"
+            max_share: 0.25
+          config:
+            severity: warn
+
+  # ---------- customers ----------
+  - name: fct_customer_cohorts
+    description: Monthly cohort retention from real orders.
+    columns:
+      - name: cohort_period_id
+        data_tests: [unique, not_null]
+      - name: retention_rate
+        data_tests:
+          - expression_is_true:
+              arguments:
+                expression: "retention_rate between 0 and 1"

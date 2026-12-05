@@ -1,0 +1,10 @@
+[project]
+name = "retail-ops-analytics"
+version = "1.0.0"
+description = "Analytics engineering portfolio project: dbt + BigQuery on Online Retail II and synthetic ERP data"
+requires-python = ">=3.11"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-q"
