@@ -1,0 +1,5 @@
+/// BigQuery project that holds the marts and ml datasets (also billed for the queries).
+expression BqProject = "retail-ops-1205-9343"
+	lineageTag: 6ca23a46-4d10-5549-9da3-0a1463e0d8a3
+
+	annotation PBI_ResultType = Text

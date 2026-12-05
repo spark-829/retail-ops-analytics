@@ -1,0 +1,314 @@
+/// Holds every DAX measure; the placeholder column is hidden.
+table _Measures
+	lineageTag: 7939793b-1a60-5eb7-915c-853dc5bcc416
+
+	/// Sales minus returns in GBP, product lines only.
+	measure 'Net Revenue' = SUM ( fct_order_lines[line_amount_gbp] )
+		formatString: £#,0
+		displayFolder: Sales
+		lineageTag: f87ef452-c60a-5968-b8e9-ce9fdf11530c
+
+	/// Sales before returns, GBP.
+	measure 'Gross Sales' = CALCULATE ( [Net Revenue], KEEPFILTERS ( fct_order_lines[line_type] = "sale" ) )
+		formatString: £#,0
+		displayFolder: Sales
+		lineageTag: adb50d45-6a9a-506b-98ae-90fdddf85f0b
+
+	/// Value of cancelled lines, GBP.
+	measure 'Returns' = - CALCULATE ( [Net Revenue], KEEPFILTERS ( fct_order_lines[line_type] = "return" ) )
+		formatString: £#,0
+		displayFolder: Sales
+		lineageTag: dfff4fee-0cea-5694-8158-f30f5d7f97fc
+
+	/// Returns / gross sales.
+	measure 'Return Rate' = DIVIDE ( [Returns], [Gross Sales] )
+		formatString: 0.0%
+		displayFolder: Sales
+		lineageTag: d443eefa-1be6-5b96-9002-b4ab74296182
+
+	/// Return rate without single lines of 10,000+ units (two bulk orders cancelled right after ordering).
+	measure 'Return Rate excl. Bulk' =
+			DIVIDE (
+			    - CALCULATE ( [Net Revenue], KEEPFILTERS ( fct_order_lines[line_type] = "return" ), KEEPFILTERS ( fct_order_lines[quantity] > -10000 ) ),
+			    CALCULATE ( [Net Revenue], KEEPFILTERS ( fct_order_lines[line_type] = "sale" ), KEEPFILTERS ( fct_order_lines[quantity] < 10000 ) )
+			)
+		formatString: 0.0%
+		displayFolder: Sales
+		lineageTag: f90a9a97-dfc5-5d14-bbbd-336a138995c0
+
+	/// Distinct sales invoices.
+	measure 'Orders' = CALCULATE ( DISTINCTCOUNT ( fct_order_lines[invoice_no] ), KEEPFILTERS ( fct_order_lines[line_type] = "sale" ) )
+		formatString: #,0
+		displayFolder: Sales
+		lineageTag: d7e79d7a-f350-5cd6-8be6-b15cae879dd0
+
+	/// Gross sales / orders.
+	measure 'Average Order Value' = DIVIDE ( [Gross Sales], [Orders] )
+		formatString: £#,0.00
+		displayFolder: Sales
+		lineageTag: e0057703-889a-59eb-bbcd-1bf2bb4cbd6c
+
+	/// Distinct customers who bought (guests left out).
+	measure 'Customers' = CALCULATE ( DISTINCTCOUNT ( fct_order_lines[customer_id] ), KEEPFILTERS ( fct_order_lines[line_type] = "sale" ), KEEPFILTERS ( fct_order_lines[is_guest] = FALSE () ) )
+		formatString: #,0
+		displayFolder: Sales
+		lineageTag: 8a73bf48-2385-59ad-ba46-a9068e07c3cc
+
+	/// Net revenue in the same period a year earlier.
+	measure 'Net Revenue LY' = CALCULATE ( [Net Revenue], DATEADD ( dim_date[date_day], -1, YEAR ) )
+		formatString: £#,0
+		displayFolder: Sales
+		lineageTag: f64a2b60-973e-5a4a-b461-b01fb629ce50
+
+	/// Net revenue of the 10 biggest countries outside the UK.
+	measure 'Net Revenue Top 10 Countries outside UK' =
+			VAR v = CALCULATE ( [Net Revenue], KEEPFILTERS ( fct_order_lines[country] <> "United Kingdom" ) )
+			VAR rk = RANKX ( FILTER ( ALLSELECTED ( fct_order_lines[country] ), fct_order_lines[country] <> "United Kingdom" ), CALCULATE ( [Net Revenue], KEEPFILTERS ( fct_order_lines[country] <> "United Kingdom" ) ), , DESC )
+			RETURN IF ( NOT ISBLANK ( v ) && rk <= 10, v )
+		formatString: £#,0
+		displayFolder: Sales
+		lineageTag: c5f3eb1f-30e0-53d5-9708-2071f7068921
+
+	/// Value of cancelled lines, GBP.
+	measure 'Return Value' = SUM ( fct_returns[return_value_gbp] )
+		formatString: £#,0
+		displayFolder: Sales
+		lineageTag: b398fb3c-1e41-5081-934a-cf3df9ce083a
+
+	/// Return value of the 10 products with the most returned.
+	measure 'Return Value Top 10 Products' =
+			VAR v = [Return Value]
+			VAR rk = RANKX ( ALLSELECTED ( dim_product[description] ), [Return Value], , DESC )
+			RETURN IF ( NOT ISBLANK ( v ) && rk <= 10, v )
+		formatString: £#,0
+		displayFolder: Sales
+		lineageTag: 667fda92-5bf5-575c-8864-b84798d519cf
+
+	/// Dates covered by the data loaded in this refresh.
+	measure 'Data As Of' =
+			"Orders " & FORMAT ( CALCULATE ( MIN ( fct_order_lines[invoice_date] ), REMOVEFILTERS () ), "d mmm yyyy" )
+			    & " to " & FORMAT ( CALCULATE ( MAX ( fct_order_lines[invoice_date] ), REMOVEFILTERS () ), "d mmm yyyy" )
+			    & "  ·  customers scored as of " & FORMAT ( CALCULATE ( MAX ( customer_scores[scored_as_of] ), REMOVEFILTERS () ), "d mmm yyyy" )
+		displayFolder: Sales
+		lineageTag: 8d486471-0dfd-5e9c-85fd-b35c0af2e549
+
+	/// Item x day stock records.
+	measure 'Item Days' = COUNTROWS ( fct_inventory_daily )
+		formatString: #,0
+		displayFolder: Inventory
+		lineageTag: a2d07605-fad4-535b-8d00-fb82338726d0
+
+	/// Share of item-days with nothing available.
+	measure 'Stock-out Rate' = DIVIDE ( CALCULATE ( [Item Days], KEEPFILTERS ( fct_inventory_daily[is_stockout] = TRUE () ) ), [Item Days] )
+		formatString: 0.0%
+		displayFolder: Inventory
+		lineageTag: b4e6f716-0801-5a20-a59e-7e8b1f1e3c9f
+
+	/// Share of item-days at or under the reorder point.
+	measure 'Below Reorder Point %' = DIVIDE ( CALCULATE ( [Item Days], KEEPFILTERS ( fct_inventory_daily[is_below_reorder_point] = TRUE () ) ), [Item Days] )
+		formatString: 0.0%
+		displayFolder: Inventory
+		lineageTag: 77e3aaf4-0261-5492-aa1c-e7b0d8dff44f
+
+	/// Median of available units / average daily demand.
+	measure 'Median Days of Cover' = MEDIAN ( fct_inventory_daily[days_of_cover] )
+		formatString: 0.0
+		displayFolder: Inventory
+		lineageTag: cedb2fc0-79fb-5f36-a5d1-b32719d9b882
+
+	/// Items at or under the reorder point on the last day shown.
+	measure 'Items Below Reorder Point (last day)' =
+			VAR d = CALCULATE ( MAX ( fct_inventory_daily[snapshot_date] ), ALLSELECTED ( dim_date ) )
+			RETURN CALCULATE ( [Item Days], fct_inventory_daily[snapshot_date] = d, KEEPFILTERS ( fct_inventory_daily[is_below_reorder_point] = TRUE () ) )
+		formatString: #,0
+		displayFolder: Inventory
+		lineageTag: ece6a79e-97b9-53a9-a48a-5c8573d6be3a
+
+	/// Units on hand on the last day shown.
+	measure 'On Hand (last day)' =
+			VAR d = CALCULATE ( MAX ( fct_inventory_daily[snapshot_date] ), ALLSELECTED ( dim_date ) )
+			RETURN CALCULATE ( SUM ( fct_inventory_daily[on_hand_qty] ), fct_inventory_daily[snapshot_date] = d )
+		formatString: #,0
+		displayFolder: Inventory
+		lineageTag: e4a033da-e0a0-5995-9452-b774ab69746d
+
+	/// Reorder point on the last day shown.
+	measure 'Reorder Point (last day)' =
+			VAR d = CALCULATE ( MAX ( fct_inventory_daily[snapshot_date] ), ALLSELECTED ( dim_date ) )
+			RETURN CALCULATE ( SUM ( fct_inventory_daily[reorder_point] ), fct_inventory_daily[snapshot_date] = d )
+		formatString: #,0
+		displayFolder: Inventory
+		lineageTag: 04c5d50e-5a7a-5305-916b-b48265d43fe9
+
+	/// Average units sold per day over the 28 days before the last day shown.
+	measure 'Avg Daily Demand (last day)' =
+			VAR d = CALCULATE ( MAX ( fct_inventory_daily[snapshot_date] ), ALLSELECTED ( dim_date ) )
+			RETURN CALCULATE ( SUM ( fct_inventory_daily[avg_daily_demand_28d] ), fct_inventory_daily[snapshot_date] = d )
+		formatString: 0.0
+		displayFolder: Inventory
+		lineageTag: 6726a783-52d6-57d7-82a1-028b7e771287
+
+	/// Days the available stock lasts at recent demand, on the last day shown.
+	measure 'Days of Cover (last day)' =
+			VAR d = CALCULATE ( MAX ( fct_inventory_daily[snapshot_date] ), ALLSELECTED ( dim_date ) )
+			RETURN CALCULATE ( AVERAGE ( fct_inventory_daily[days_of_cover] ), fct_inventory_daily[snapshot_date] = d )
+		formatString: 0.0
+		displayFolder: Inventory
+		lineageTag: 42b4643d-43b9-5f1e-a1b9-0a422f2033c2
+
+	/// Purchase order lines with goods received.
+	measure 'PO Lines Received' = CALCULATE ( COUNTROWS ( fct_purchase_orders ), KEEPFILTERS ( fct_purchase_orders[is_received] = TRUE () ) )
+		formatString: #,0
+		displayFolder: Purchasing
+		lineageTag: 7f1f1d77-2f0f-55e7-ba0f-246fb8113dfb
+
+	/// Received PO lines that arrived by the promised date.
+	measure 'Supplier On-time %' = DIVIDE ( CALCULATE ( COUNTROWS ( fct_purchase_orders ), KEEPFILTERS ( fct_purchase_orders[is_on_time] = TRUE () ) ), [PO Lines Received] )
+		formatString: 0.0%
+		displayFolder: Purchasing
+		lineageTag: 8291d785-7f31-59c1-9b1a-43321c5bbc74
+
+	/// Received PO lines with the full quantity.
+	measure 'Supplier In-full %' = DIVIDE ( CALCULATE ( COUNTROWS ( fct_purchase_orders ), KEEPFILTERS ( fct_purchase_orders[is_in_full] = TRUE () ) ), [PO Lines Received] )
+		formatString: 0.0%
+		displayFolder: Purchasing
+		lineageTag: 1be27a6a-56bf-5392-a25f-844e6072813a
+
+	/// Units received / units ordered, on received lines.
+	measure 'Fill Rate' = DIVIDE ( SUM ( fct_purchase_orders[qty_received] ), CALCULATE ( SUM ( fct_purchase_orders[qty_ordered] ), KEEPFILTERS ( fct_purchase_orders[is_received] = TRUE () ) ) )
+		formatString: 0.0%
+		displayFolder: Purchasing
+		lineageTag: f407c11e-f240-5a87-8714-6fef95257d1d
+
+	/// Average days from order to receipt.
+	measure 'Avg Lead Time (days)' = AVERAGE ( fct_purchase_orders[lead_time_days] )
+		formatString: 0.0
+		displayFolder: Purchasing
+		lineageTag: 972fe44b-be60-534a-92f5-81c2472f9e39
+
+	/// Outbound shipments.
+	measure 'Shipments' = COUNTROWS ( fct_shipments )
+		formatString: #,0
+		displayFolder: Freight
+		lineageTag: 2a81df11-67cd-53c8-915a-8d83df564b52
+
+	/// Delivered shipments that arrived by the promised date.
+	measure 'Delivery On-time %' =
+			DIVIDE (
+			    CALCULATE ( [Shipments], KEEPFILTERS ( fct_shipments[is_on_time] = TRUE () ) ),
+			    CALCULATE ( [Shipments], KEEPFILTERS ( fct_shipments[is_delivered] = TRUE () ) )
+			)
+		formatString: 0.0%
+		displayFolder: Freight
+		lineageTag: f994ea49-fc81-508e-a582-8cf6b51ae046
+
+	/// Carrier invoices, GBP.
+	measure 'Freight Billed' = SUM ( fct_shipments[freight_billed_gbp] )
+		formatString: £#,0
+		displayFolder: Freight
+		lineageTag: 24418628-daac-531f-9aa9-d45d3b6b4d18
+
+	/// Shipments billed more than 2% and 0.50 GBP away from the rate card.
+	measure 'Billing Exceptions' = CALCULATE ( [Shipments], KEEPFILTERS ( fct_shipments[is_billing_exception] = TRUE () ) )
+		formatString: #,0
+		displayFolder: Freight
+		lineageTag: 670f5d85-9bb1-5eea-89ab-d4101beb2175
+
+	/// Billing exceptions / shipments.
+	measure 'Billing Exception Rate' = DIVIDE ( [Billing Exceptions], [Shipments] )
+		formatString: 0.0%
+		displayFolder: Freight
+		lineageTag: 468069ac-98cd-5fef-b62e-487299ba3b34
+
+	/// Billed above quote on billing exceptions, GBP.
+	measure 'Overbilled Amount' = CALCULATE ( SUM ( fct_shipments[freight_variance_gbp] ), KEEPFILTERS ( fct_shipments[is_billing_exception] = TRUE () ), KEEPFILTERS ( fct_shipments[freight_variance_gbp] > 0 ) )
+		formatString: £#,0
+		displayFolder: Freight
+		lineageTag: 3dcf2f24-bf63-57f0-9c33-b6d89c449635
+
+	/// Rate-card price, billing exceptions only.
+	measure 'Quoted (exceptions)' = CALCULATE ( SUM ( fct_shipments[freight_quoted_gbp] ), KEEPFILTERS ( fct_shipments[is_billing_exception] = TRUE () ) )
+		formatString: £#,0.00
+		displayFolder: Freight
+		lineageTag: e34d7a1d-7244-5262-aab8-b7d56b9d18e2
+
+	/// Invoiced amount, billing exceptions only.
+	measure 'Billed (exceptions)' = CALCULATE ( SUM ( fct_shipments[freight_billed_gbp] ), KEEPFILTERS ( fct_shipments[is_billing_exception] = TRUE () ) )
+		formatString: £#,0.00
+		displayFolder: Freight
+		lineageTag: e5c8369c-274f-5fa5-bba6-ddeb504d6652
+
+	/// Billed minus quoted, billing exceptions only.
+	measure 'Variance (exceptions)' = CALCULATE ( SUM ( fct_shipments[freight_variance_gbp] ), KEEPFILTERS ( fct_shipments[is_billing_exception] = TRUE () ) )
+		formatString: £#,0.00
+		displayFolder: Freight
+		lineageTag: d66a5d7f-fa93-55c6-a9e8-73c9aaa74fa0
+
+	/// Customers with an RFM score.
+	measure 'Scored Customers' = COUNTROWS ( customer_scores )
+		formatString: #,0
+		displayFolder: Customers
+		lineageTag: ab2e9d62-4fe9-52a5-ad65-636c1765224d
+
+	/// Net revenue of the customers shown.
+	measure 'Segment Revenue' = SUM ( customer_scores[monetary_gbp] )
+		formatString: £#,0
+		displayFolder: Customers
+		lineageTag: f411faa3-f184-5d02-87f8-52778fb68abc
+
+	/// Share of scored revenue from the Champions segment.
+	measure 'Champions Revenue Share' =
+			DIVIDE (
+			    CALCULATE ( [Segment Revenue], KEEPFILTERS ( customer_scores[rfm_segment] = "Champions" ) ),
+			    CALCULATE ( [Segment Revenue], REMOVEFILTERS ( customer_scores[rfm_segment] ) )
+			)
+		formatString: 0%
+		displayFolder: Customers
+		lineageTag: 5d5feeaa-0329-5164-9f9b-a7206bb41f37
+
+	/// Average chance of no order in the next 90 days.
+	measure 'Avg Churn Probability' = AVERAGE ( customer_scores[churn_probability_90d] )
+		formatString: 0.0%
+		displayFolder: Customers
+		lineageTag: d2b3888f-4bf9-54f5-a0e7-14f591dbd3a3
+
+	/// Customer revenue x churn probability: who to win back first.
+	measure 'Revenue at Risk' = SUMX ( customer_scores, customer_scores[monetary_gbp] * customer_scores[churn_probability_90d] )
+		formatString: £#,0
+		displayFolder: Customers
+		lineageTag: 240f616d-03d3-5219-a3f1-ab8f024b9121
+
+	/// Share of a cohort that ordered N months after its first month.
+	measure 'Retention Rate' = AVERAGE ( fct_customer_cohorts[retention_rate] )
+		formatString: 0.0%
+		displayFolder: Customers
+		lineageTag: 0a589a65-9585-53c7-90da-03897007e505
+
+	/// Average share of a new cohort ordering again the next month (from the Jan 2010 cohort).
+	measure 'Month-1 Retention' =
+			CALCULATE (
+			    [Retention Rate],
+			    KEEPFILTERS ( fct_customer_cohorts[months_since_first_order] = 1 ),
+			    KEEPFILTERS ( fct_customer_cohorts[cohort_month] > DATE ( 2009, 12, 1 ) )
+			)
+		formatString: 0.0%
+		displayFolder: Customers
+		lineageTag: b64e8ba6-f73b-564d-a5a6-48385721011a
+
+	column placeholder
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: e92995fa-27b0-5f2b-a0c8-148c9089061e
+		summarizeBy: none
+		sourceColumn: placeholder
+
+		annotation SummarizationSetBy = User
+
+	partition _Measures = m
+		mode: import
+		source =
+				let
+				    Source = #table(type table [placeholder = Int64.Type], {{1}})
+				in
+				    Source

@@ -1,0 +1,24 @@
+model Model
+	culture: en-US
+	defaultPowerBIDataSourceVersion: powerBI_V3
+	sourceQueryCulture: en-US
+	dataAccessOptions
+		legacyRedirects
+		returnErrorValuesAsNull
+
+annotation __PBI_TimeIntelligenceEnabled = 0
+
+ref table dim_date
+ref table dim_product
+ref table dim_supplier
+ref table dim_customer
+ref table fct_order_lines
+ref table fct_returns
+ref table fct_inventory_daily
+ref table fct_purchase_orders
+ref table fct_shipments
+ref table customer_scores
+ref table fct_customer_cohorts
+ref table _Measures
+
+ref cultureInfo en-US

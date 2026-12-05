@@ -12,3 +12,8 @@ __pycache__/
 *.duckdb.wal
 .env
 *.json.key
+# Power BI Desktop's local cache and settings
+**/.pbi/localSettings.json
+**/.pbi/cache.abf
+# Microsoft JSON schemas downloaded by powerbi/tools/validate_pbir.py
+powerbi/tools/schema_cache/

@@ -1,0 +1,59 @@
+/// One row per stock code; item attributes from the synthetic item master.
+table dim_product
+	lineageTag: 89bcfff3-7d2d-5177-8bf6-c88eabce320c
+
+	/// The product's stock code.
+	column stock_code
+		dataType: string
+		lineageTag: 4b881881-53d4-5f61-9e61-ef7120cf16d6
+		sourceColumn: stock_code
+
+		annotation SummarizationSetBy = User
+
+	/// Product description.
+	column description
+		dataType: string
+		lineageTag: 613b0390-eba8-5d26-8b07-20cf9465f797
+		sourceColumn: description
+
+		annotation SummarizationSetBy = User
+
+	/// Supplier of the item (synthetic item master).
+	column supplier_id
+		dataType: string
+		lineageTag: 5ccbe6d1-ccd6-595c-bbb6-c14368011b3b
+		sourceColumn: supplier_id
+
+		annotation SummarizationSetBy = User
+
+	/// Stock level that triggers a purchase order (synthetic).
+	column reorder_point
+		dataType: int64
+		formatString: #,0
+		lineageTag: 5ec2a898-00bd-5180-a4a6-07817bab57ab
+		summarizeBy: none
+		sourceColumn: reorder_point
+
+		annotation SummarizationSetBy = User
+
+	/// True for the 500 items with synthetic stock records.
+	column is_stocked_item
+		dataType: boolean
+		lineageTag: 906072f3-34c4-54be-824d-709b4c57c34e
+		summarizeBy: none
+		sourceColumn: is_stocked_item
+
+		annotation SummarizationSetBy = User
+
+	partition dim_product = m
+		mode: import
+		source =
+				let
+				    Source = GoogleBigQuery.Database([BillingProject = BqProject, UseStorageApi = false]),
+				    Project = Source{[Name = BqProject]}[Data],
+				    Dataset = Project{[Name = "marts", Kind = "Schema"]}[Data],
+				    Data = Dataset{[Name = "dim_product", Kind = "Table"]}[Data],
+				    Kept = Table.SelectColumns(Data, {"stock_code", "description", "supplier_id", "reorder_point", "is_stocked_item"}),
+				    Typed = Table.TransformColumnTypes(Kept, {{"stock_code", type text}, {"description", type text}, {"supplier_id", type text}, {"reorder_point", Int64.Type}, {"is_stocked_item", type logical}}, "en-US")
+				in
+				    Typed
