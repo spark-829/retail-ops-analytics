@@ -1,0 +1,101 @@
+/// Outbound shipments with deliveries and freight bills (synthetic).
+table fct_shipments
+	lineageTag: f2b6d01d-9bf3-5e9a-9775-9229a5e15d13
+
+	/// Shipment ID (synthetic).
+	column shipment_id
+		dataType: string
+		lineageTag: 0e092eb5-38c4-548f-a41c-dcf78edbd91a
+		sourceColumn: shipment_id
+
+		annotation SummarizationSetBy = User
+
+	/// Invented carrier name (synthetic).
+	column carrier
+		dataType: string
+		lineageTag: 2a5c6b2d-038e-5bc2-992d-88d3817bff37
+		sourceColumn: carrier
+
+		annotation SummarizationSetBy = User
+
+	/// Day the parcel left the warehouse.
+	column ship_date
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		lineageTag: dfc325a7-1f0a-5471-b13f-163c93e25642
+		summarizeBy: none
+		sourceColumn: ship_date
+
+		annotation UnderlyingDateTimeDataType = Date
+
+		annotation SummarizationSetBy = User
+
+	/// True once a delivery was recorded.
+	column is_delivered
+		dataType: boolean
+		lineageTag: 78272c81-b07e-5d95-a3b7-cbca2a6c70ee
+		summarizeBy: none
+		sourceColumn: is_delivered
+
+		annotation SummarizationSetBy = User
+
+	/// Delivered on or before the promised date.
+	column is_on_time
+		dataType: boolean
+		lineageTag: 151dd705-4474-53be-815c-4abef03714c4
+		summarizeBy: none
+		sourceColumn: is_on_time
+
+		annotation SummarizationSetBy = User
+
+	/// Rate-card price of the shipment in GBP.
+	column freight_quoted_gbp
+		dataType: double
+		formatString: £#,0.00
+		lineageTag: 266eac06-a013-51ba-8173-51235609a052
+		summarizeBy: none
+		sourceColumn: freight_quoted_gbp
+
+		annotation SummarizationSetBy = User
+
+	/// What the carrier invoiced in GBP.
+	column freight_billed_gbp
+		dataType: double
+		formatString: £#,0.00
+		lineageTag: 34af0764-1417-5728-8125-681559a31e1f
+		summarizeBy: none
+		sourceColumn: freight_billed_gbp
+
+		annotation SummarizationSetBy = User
+
+	/// Billed minus quoted, GBP.
+	column freight_variance_gbp
+		dataType: double
+		formatString: £#,0.00
+		lineageTag: 30e03cec-c0ad-5311-8f47-acc0baef3425
+		summarizeBy: none
+		sourceColumn: freight_variance_gbp
+
+		annotation SummarizationSetBy = User
+
+	/// Billed differs from quoted by more than 2% and 0.50 GBP.
+	column is_billing_exception
+		dataType: boolean
+		lineageTag: 09c18829-263a-553f-9dbb-a90c23850c9a
+		summarizeBy: none
+		sourceColumn: is_billing_exception
+
+		annotation SummarizationSetBy = User
+
+	partition fct_shipments = m
+		mode: import
+		source =
+				let
+				    Source = GoogleBigQuery.Database([BillingProject = BqProject, UseStorageApi = false]),
+				    Project = Source{[Name = BqProject]}[Data],
+				    Dataset = Project{[Name = "marts", Kind = "Schema"]}[Data],
+				    Data = Dataset{[Name = "fct_shipments", Kind = "Table"]}[Data],
+				    Kept = Table.SelectColumns(Data, {"shipment_id", "carrier", "ship_date", "is_delivered", "is_on_time", "freight_quoted_gbp", "freight_billed_gbp", "freight_variance_gbp", "is_billing_exception"}),
+				    Typed = Table.TransformColumnTypes(Kept, {{"shipment_id", type text}, {"carrier", type text}, {"ship_date", type date}, {"is_delivered", type logical}, {"is_on_time", type logical}, {"freight_quoted_gbp", type number}, {"freight_billed_gbp", type number}, {"freight_variance_gbp", type number}, {"is_billing_exception", type logical}}, "en-US")
+				in
+				    Typed

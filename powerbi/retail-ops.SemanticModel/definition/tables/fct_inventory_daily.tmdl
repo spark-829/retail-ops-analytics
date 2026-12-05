@@ -1,0 +1,104 @@
+/// Daily stock per item (synthetic stock, demand from the real orders).
+table fct_inventory_daily
+	lineageTag: c5881988-113b-5df0-94da-5d430c7349b8
+
+	/// Day of the stock count (synthetic).
+	column snapshot_date
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		lineageTag: 3f4e8375-7199-5f18-9434-f90e21c1a958
+		summarizeBy: none
+		sourceColumn: snapshot_date
+
+		annotation UnderlyingDateTimeDataType = Date
+
+		annotation SummarizationSetBy = User
+
+	/// The product's stock code.
+	column stock_code
+		dataType: string
+		lineageTag: a426b453-a495-5f6a-8e3a-0222519646e2
+		sourceColumn: stock_code
+
+		annotation SummarizationSetBy = User
+
+	/// Units in the warehouse at the end of the day (synthetic).
+	column on_hand_qty
+		dataType: int64
+		formatString: #,0
+		lineageTag: e19b9e02-8368-5703-a516-22c4d2e6c74d
+		summarizeBy: none
+		sourceColumn: on_hand_qty
+
+		annotation SummarizationSetBy = User
+
+	/// On hand minus allocated (synthetic).
+	column available_qty
+		dataType: int64
+		formatString: #,0
+		lineageTag: 6b0a148a-6ec4-5004-8d7b-ddb61771894b
+		summarizeBy: none
+		sourceColumn: available_qty
+
+		annotation SummarizationSetBy = User
+
+	/// Reorder point that day (synthetic).
+	column reorder_point
+		dataType: int64
+		formatString: #,0
+		lineageTag: 81d9f473-b487-59e3-b6ec-28c4a5d512aa
+		summarizeBy: none
+		sourceColumn: reorder_point
+
+		annotation SummarizationSetBy = User
+
+	/// Average units sold per day over the 28 days before (real orders).
+	column avg_daily_demand_28d
+		dataType: double
+		formatString: 0.0
+		lineageTag: 2e0942a3-fac5-596a-952a-c639fcf3e49e
+		summarizeBy: none
+		sourceColumn: avg_daily_demand_28d
+
+		annotation SummarizationSetBy = User
+
+	/// Available units / average daily demand.
+	column days_of_cover
+		dataType: double
+		formatString: 0.0
+		lineageTag: 82b03823-a12c-58b0-bdea-6319957fa0db
+		summarizeBy: none
+		sourceColumn: days_of_cover
+
+		annotation SummarizationSetBy = User
+
+	/// True when nothing is available.
+	column is_stockout
+		dataType: boolean
+		lineageTag: 764a5544-5421-5fda-b46b-ee855c15ad78
+		summarizeBy: none
+		sourceColumn: is_stockout
+
+		annotation SummarizationSetBy = User
+
+	/// True when available stock is at or under the reorder point.
+	column is_below_reorder_point
+		dataType: boolean
+		lineageTag: eb19fdf2-1267-5b0d-95bf-b337e73c873e
+		summarizeBy: none
+		sourceColumn: is_below_reorder_point
+
+		annotation SummarizationSetBy = User
+
+	partition fct_inventory_daily = m
+		mode: import
+		source =
+				let
+				    Source = GoogleBigQuery.Database([BillingProject = BqProject, UseStorageApi = false]),
+				    Project = Source{[Name = BqProject]}[Data],
+				    Dataset = Project{[Name = "marts", Kind = "Schema"]}[Data],
+				    Data = Dataset{[Name = "fct_inventory_daily", Kind = "Table"]}[Data],
+				    Kept = Table.SelectColumns(Data, {"snapshot_date", "stock_code", "on_hand_qty", "available_qty", "reorder_point", "avg_daily_demand_28d", "days_of_cover", "is_stockout", "is_below_reorder_point"}),
+				    Typed = Table.TransformColumnTypes(Kept, {{"snapshot_date", type date}, {"stock_code", type text}, {"on_hand_qty", Int64.Type}, {"available_qty", Int64.Type}, {"reorder_point", Int64.Type}, {"avg_daily_demand_28d", type number}, {"days_of_cover", type number}, {"is_stockout", type logical}, {"is_below_reorder_point", type logical}}, "en-US")
+				in
+				    Typed

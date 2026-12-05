@@ -1,0 +1,47 @@
+relationship def19589-5f45-50b9-82fb-fa3b36d64c1a
+	fromColumn: fct_order_lines.invoice_date
+	toColumn: dim_date.date_day
+
+relationship 8055b05d-b6e4-50c6-98f7-2da9a64845d1
+	fromColumn: fct_order_lines.stock_code
+	toColumn: dim_product.stock_code
+
+relationship e6af76ea-c4f5-55cf-b778-076aaa18909e
+	fromColumn: fct_order_lines.customer_id
+	toColumn: dim_customer.customer_id
+
+relationship 861aa52b-6025-58b5-9854-7ffc1dfd1dc4
+	fromColumn: fct_returns.invoice_date
+	toColumn: dim_date.date_day
+
+relationship 3a992a73-5fa0-5ad8-b53e-63f038f411c6
+	fromColumn: fct_returns.stock_code
+	toColumn: dim_product.stock_code
+
+relationship 4dd4a1e6-38c4-5f7d-9826-071b16e20c3c
+	fromColumn: fct_inventory_daily.snapshot_date
+	toColumn: dim_date.date_day
+
+relationship f5cea518-0edc-57f1-9912-bdc2042ca9bf
+	fromColumn: fct_inventory_daily.stock_code
+	toColumn: dim_product.stock_code
+
+relationship bacffff9-c984-54e9-9817-1776704ab099
+	fromColumn: dim_product.supplier_id
+	toColumn: dim_supplier.supplier_id
+
+relationship b899de0c-b957-5745-8207-0badbc951fa3
+	fromColumn: fct_purchase_orders.order_date
+	toColumn: dim_date.date_day
+
+relationship abf5333d-840d-591f-87a0-cb6e21d68902
+	fromColumn: fct_purchase_orders.supplier_id
+	toColumn: dim_supplier.supplier_id
+
+relationship 8562702e-431d-59ce-84aa-517c53920369
+	fromColumn: fct_shipments.ship_date
+	toColumn: dim_date.date_day
+
+relationship ddc1788b-eca7-5cd0-bea5-5397049a5f12
+	fromColumn: customer_scores.customer_id
+	toColumn: dim_customer.customer_id
