@@ -9,6 +9,7 @@ with stg as (
         quantity is not null and unit_price_gbp is not null and invoice_date is not null
         and line_category not in ('test', 'bad_debt')
         and not (not is_cancellation and quantity < 0)
+        and not (is_cancellation and quantity > 0)
 ),
 
 fct as (

@@ -4,14 +4,14 @@
         unique_key='order_line_id',
         incremental_strategy=incremental_strategy(),
         on_schema_change='append_new_columns',
-        partition_by=({'field': 'invoice_date', 'data_type': 'date', 'granularity': 'month'}
-                      if target.type == 'bigquery' else none),
+        partition_by=month_partition('invoice_date'),
         cluster_by=(['stock_code'] if target.type == 'bigquery' else none)
     )
 }}
 -- Real invoice lines, net of returns: sales are positive, returns (cancellations)
 -- negative. Left out: test codes, bad-debt write-offs, and negative non-cancelled
--- lines (stock write-offs such as "damaged", which are not sales).
+-- lines (stock write-offs such as "damaged", which are not sales), and cancellation
+-- lines with a positive quantity (contradictory; flagged by a warning test in staging).
 -- Incremental: only rows from files loaded since the last run are merged, so a
 -- late-arriving or re-sent file is picked up on the next run.
 select
@@ -37,4 +37,5 @@ where
     and invoice_date is not null
     and line_category not in ('test', 'bad_debt')
     and not (not is_cancellation and quantity < 0)
+    and not (is_cancellation and quantity > 0)
     and {{ new_rows_since_last_run() }}

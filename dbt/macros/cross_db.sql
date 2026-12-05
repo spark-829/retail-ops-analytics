@@ -92,3 +92,23 @@ qualify row_number() over (
 true
 {%- endif -%}
 {%- endmacro %}
+
+{#- True when running on the free BigQuery sandbox (BQ_SANDBOX=true): no DML, so
+    incremental models run as full refreshes, the snapshot is skipped, and tables are
+    not partitioned (sandbox partitions older than 60 days would expire at once). -#}
+{% macro bq_sandbox() -%}
+{{ return(target.type == 'bigquery' and env_var('BQ_SANDBOX', 'false') | lower == 'true') }}
+{%- endmacro %}
+
+{% macro month_partition(field) -%}
+{{ return({'field': field, 'data_type': 'date', 'granularity': 'month'}
+          if target.type == 'bigquery' and not bq_sandbox() else none) }}
+{%- endmacro %}
+
+{% macro current_item_master() -%}
+{%- if bq_sandbox() -%}
+select * from {{ ref('stg_erp__items_current') }}
+{%- else -%}
+select * from {{ ref('snap_items') }} where dbt_valid_to is null
+{%- endif -%}
+{%- endmacro %}

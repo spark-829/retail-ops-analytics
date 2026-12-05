@@ -1,11 +1,15 @@
 # Daily production run on BigQuery: load the next replayed business day, build and
 # test with dbt, score customers, and publish the dbt docs site. Any failed step
 # (including a failed dbt test) fails the run and GitHub emails the repo owner.
+# Also runs when pipeline code lands on main, so prod always matches the code.
 name: daily
 
 on:
   schedule:
     - cron: "30 21 * * *"   # 21:30 UTC = 05:30 in Manila
+  push:
+    branches: [main]
+    paths: ["ingest/**", "dbt/**", "analysis/**", "requirements.txt", ".github/workflows/daily.yml"]
   workflow_dispatch:
     inputs:
       full_refresh:
@@ -22,20 +26,23 @@ concurrency:
   group: daily
   cancel-in-progress: false
 
+# Not secrets: Workload Identity Federation only accepts tokens from this repository.
+# Repository variables with the same names override these defaults.
 env:
-  GCP_PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
+  GCP_PROJECT_ID: ${{ vars.GCP_PROJECT_ID || 'retail-ops-1205-9343' }}
+  GCP_SERVICE_ACCOUNT: ${{ vars.GCP_SERVICE_ACCOUNT || 'dbt-runner@retail-ops-1205-9343.iam.gserviceaccount.com' }}
+  GCP_WIF_PROVIDER: ${{ vars.GCP_WIF_PROVIDER || 'projects/399954738211/locations/global/workloadIdentityPools/github/providers/retail-ops' }}
+  # true = free BigQuery sandbox (no DML): full refresh, no snapshot, no partitions
+  BQ_SANDBOX: ${{ vars.BQ_SANDBOX || 'true' }}
   BQ_LOCATION: US
   DBT_TARGET: prod
   DBT_PROFILES_DIR: ${{ github.workspace }}/dbt
-  REPLAY_START: ${{ vars.REPLAY_START }}
+  REPLAY_START: ${{ vars.REPLAY_START || '2026-12-07' }}
 
 jobs:
-  run:
+  pipeline:
     runs-on: ubuntu-latest
     timeout-minutes: 45
-    environment:
-      name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -47,8 +54,8 @@ jobs:
       - name: Log in to Google Cloud (Workload Identity Federation, no key)
         uses: google-github-actions/auth@v2
         with:
-          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
-          service_account: ${{ vars.GCP_SERVICE_ACCOUNT }}
+          workload_identity_provider: ${{ env.GCP_WIF_PROVIDER }}
+          service_account: ${{ env.GCP_SERVICE_ACCOUNT }}
 
       - name: Cache source dataset
         uses: actions/cache@v4
@@ -70,7 +77,13 @@ jobs:
 
       - name: dbt build (models, snapshot, tests)
         working-directory: dbt
-        run: dbt build ${{ inputs.full_refresh && '--full-refresh' || '' }}
+        run: |
+          if [ "$BQ_SANDBOX" = "true" ]; then
+            echo "BigQuery sandbox: full refresh, snapshot skipped (the snapshot runs in CI on DuckDB)"
+            dbt build --full-refresh --exclude snap_items
+          else
+            dbt build ${{ inputs.full_refresh && '--full-refresh' || '' }}
+          fi
 
       - name: Score customers (RFM + churn) into ml.customer_scores
         run: python -m analysis.score_customers
@@ -85,8 +98,6 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
-      - id: deploy
-        uses: actions/deploy-pages@v4
 
       - name: Run summary
         if: always()
@@ -104,3 +115,16 @@ jobs:
               for k, v in sorted(counts.items()):
                   print(f"- {k}: {v}")
           PY
+
+  # Separate job so a docs-publishing problem (for example GitHub Pages not switched on
+  # yet) never marks the data pipeline as failed.
+  docs:
+    needs: pipeline
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4

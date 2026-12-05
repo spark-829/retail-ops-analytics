@@ -118,19 +118,28 @@ python -m analysis.score_customers
 
 ### Option B: on BigQuery
 
-1. Run [`infra/gcp-setup.sh`](infra/gcp-setup.sh) in Google Cloud Shell. It creates a project,
-   links billing, sets a budget alert, and gives one GitHub repo keyless BigQuery access.
-   Edit `REPO` at the top first.
-2. Add the four values it prints as repository variables (`GCP_PROJECT_ID`, `GCP_SERVICE_ACCOUNT`,
-   `GCP_WIF_PROVIDER`, `REPLAY_START`), and turn on GitHub Pages with "GitHub Actions" as the source.
+1. Run [`infra/gcp-setup.sh`](infra/gcp-setup.sh) in Google Cloud Shell (edit `REPO` at the top
+   first). It creates a project, links billing if you have an active billing account (plus a
+   budget alert), and gives one GitHub repo keyless BigQuery access through Workload Identity
+   Federation. No key file is created.
+2. Put the three values it prints into the `env:` block of
+   [`daily.yml`](.github/workflows/daily.yml), or set repository variables with the same names.
+   Turn on GitHub Pages with "GitHub Actions" as the source.
 3. Run the `daily` workflow from the Actions tab.
 
-Locally: `gcloud auth application-default login`, then set `GCP_PROJECT_ID` and
-`DBT_TARGET=prod` and run the commands from Option A with `--target bigquery` for the loader.
+Locally: `gcloud auth application-default login`, set `GCP_PROJECT_ID` and `DBT_TARGET=prod`,
+and run the commands from Option A with `--target bigquery` for the loader.
+
+**Sandbox or billing.** With `BQ_SANDBOX=true` the pipeline runs on the free BigQuery sandbox,
+which needs no card but allows no DML (`DELETE`, `MERGE`). In that mode the loader reloads
+changed tables in full, dbt runs incremental models as full refreshes, the snapshot is
+skipped, and tables aren't partitioned. The incremental merges and the SCD2 snapshot still
+run in CI on DuckDB on every push. With billing linked, set `BQ_SANDBOX=false` and everything
+runs on BigQuery.
 
 **Cost controls.** The data is well under 1 GiB, inside BigQuery's free tier (10 GiB storage
 and 1 TiB of queries a month). Every dbt query is capped at 5 GB scanned
-(`maximum_bytes_billed`), and the setup script adds a budget alert.
+(`maximum_bytes_billed`), and with billing linked the setup script adds a budget alert.
 
 ## Credits and licence
 

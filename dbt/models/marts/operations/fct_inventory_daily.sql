@@ -3,8 +3,7 @@
         materialized='incremental',
         unique_key='inventory_snapshot_id',
         incremental_strategy=incremental_strategy(),
-        partition_by=({'field': 'snapshot_date', 'data_type': 'date', 'granularity': 'month'}
-                      if target.type == 'bigquery' else none),
+        partition_by=month_partition('snapshot_date'),
         cluster_by=(['stock_code'] if target.type == 'bigquery' else none)
     )
 }}

@@ -14,8 +14,9 @@ with codes as (
 ),
 
 current_items as (
-    select * from {{ ref('snap_items') }}
-    where dbt_valid_to is null
+    -- current item master: from the SCD2 snapshot, or the latest extract on the
+    -- BigQuery sandbox, which has no MERGE (see macros/cross_db.sql)
+    {{ current_item_master() }}
 )
 
 select

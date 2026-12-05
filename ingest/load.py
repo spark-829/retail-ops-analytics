@@ -133,9 +133,16 @@ class DuckDBTarget:
 
 
 class BigQueryTarget:
-    def __init__(self, project: str, location: str):
+    """BigQuery raw layer.
+
+    sandbox=True is for the free BigQuery sandbox, which allows load jobs but no DML
+    (DELETE/MERGE): a table with any new file is reloaded in full with WRITE_TRUNCATE.
+    """
+
+    def __init__(self, project: str, location: str, sandbox: bool = False):
         from google.cloud import bigquery
 
+        self.sandbox = sandbox
         self.bq = bigquery
         self.client = bigquery.Client(project=project, location=location)
         self.project = project
@@ -173,13 +180,17 @@ class BigQueryTarget:
                 query_parameters=[self.bq.ArrayQueryParameter("files", "STRING", files)]))
         job.result()
 
-    def _append(self, table: str, df: pd.DataFrame, exists: bool) -> None:
-        cfg = self.bq.LoadJobConfig(schema=self._schema(df), write_disposition="WRITE_APPEND")
-        if exists:
+    def _append(self, table: str, df: pd.DataFrame, exists: bool, truncate: bool = False) -> None:
+        cfg = self.bq.LoadJobConfig(schema=self._schema(df),
+                                    write_disposition="WRITE_TRUNCATE" if truncate else "WRITE_APPEND")
+        if exists and not truncate:
             cfg.schema_update_options = [self.bq.SchemaUpdateOption.ALLOW_FIELD_ADDITION]
         self.client.load_table_from_dataframe(df, self._id(table), job_config=cfg).result()
 
     def replace_files(self, table: str, df: pd.DataFrame) -> None:
+        if self.sandbox:  # df holds every file of the table
+            self._append(table, df, False, truncate=True)
+            return
         existing = self._exists(table)
         if existing is not None:
             new_cols = set(df.columns) - {f.name for f in existing.schema}
@@ -190,6 +201,16 @@ class BigQueryTarget:
 
     def write_log(self, rows: pd.DataFrame) -> None:
         exists = self._exists(LOG_TABLE) is not None
+        if self.sandbox:
+            if exists:
+                old = self.client.query(f"select * from `{self._id(LOG_TABLE)}`").to_dataframe()
+                old = old[~old["file_name"].isin(rows["file_name"])]
+                rows = pd.concat([old, rows], ignore_index=True) if len(old) else rows
+            rows = rows.assign(release_date=pd.to_datetime(rows["release_date"]).dt.date,
+                               loaded_at=pd.to_datetime(rows["loaded_at"], utc=True),
+                               row_count=rows["row_count"].astype("int64"))
+            self._append(LOG_TABLE, rows, False, truncate=True)
+            return
         if exists:
             self._delete(LOG_TABLE, rows["file_name"].tolist())
         self._append(LOG_TABLE, rows, exists)
@@ -213,6 +234,9 @@ def run(target, as_of: date, landing: Path = LANDING_DIR) -> dict[str, int]:
     by_table: dict[str, list[LandingFile]] = {}
     for f in todo:
         by_table.setdefault(f.table, []).append(f)
+    if getattr(target, "sandbox", False):  # no DML: reload every file of a changed table
+        by_table = {t: [f for f in files if f.table == t] for t in by_table}
+        log.info("sandbox mode: full reload of %s", ", ".join(sorted(by_table)) or "nothing")
 
     loaded_rows: dict[str, int] = {}
     for table, group in sorted(by_table.items()):
@@ -231,7 +255,7 @@ def run(target, as_of: date, landing: Path = LANDING_DIR) -> dict[str, int]:
         loaded_rows[table] = len(df)
         log.info("loaded %-26s files=%-5d rows=%-8d table_total=%d",
                  table, len(group), len(df), target.count(table))
-    log.info("done: %d files, %d rows", len(todo), sum(loaded_rows.values()))
+    log.info("done: %d new or changed files, %d rows written", len(todo), sum(loaded_rows.values()))
     return loaded_rows
 
 
@@ -249,7 +273,8 @@ def main(argv: list[str] | None = None) -> None:
     if args.target == "bigquery":
         if not args.project:
             p.error("--project or GCP_PROJECT_ID is required for BigQuery")
-        target = BigQueryTarget(args.project, args.location)
+        sandbox = os.environ.get("BQ_SANDBOX", "false").lower() == "true"
+        target = BigQueryTarget(args.project, args.location, sandbox=sandbox)
     else:
         target = DuckDBTarget(Path(args.duckdb_path))
     run(target, as_of)

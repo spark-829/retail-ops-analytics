@@ -88,3 +88,34 @@ def test_as_of_date_replay(monkeypatch):
     assert as_of_date(date(2030, 1, 1)) == DATASET_END
     monkeypatch.setenv("AS_OF", "2010-05-05")
     assert as_of_date() == date(2010, 5, 5)
+
+
+class FakeSandbox:
+    """Stands in for BigQueryTarget(sandbox=True): records full-table reloads."""
+    sandbox = True
+
+    def __init__(self):
+        self.log, self.tables = {}, {}
+
+    def loaded(self):
+        return dict(self.log)
+
+    def replace_files(self, table, df):
+        self.tables[table] = df  # WRITE_TRUNCATE
+
+    def write_log(self, rows):
+        self.log.update(zip(rows["file_name"], rows["file_sha256"]))
+
+    def count(self, table):
+        return len(self.tables[table])
+
+
+def test_sandbox_mode_reloads_whole_table(landing):
+    t = FakeSandbox()
+    load.run(t, date(2011, 10, 1), landing)
+    _write(landing / "online_retail/2011/online_retail_2011-10-02.csv",
+           [{"Invoice": "2", "StockCode": "22423", "Customer ID": ""}])
+    written = load.run(t, date(2011, 10, 2), landing)
+    assert written == {"online_retail": 3}            # both days, not just the new file
+    assert len(t.tables["online_retail"]) == 3
+    assert load.run(t, date(2011, 10, 2), landing) == {}  # nothing new, nothing written
