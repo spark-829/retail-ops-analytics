@@ -99,6 +99,8 @@ def build(path: Path) -> None:
     nb.metadata["kernelspec"] = {"name": "python3", "display_name": "Python 3", "language": "python"}
     nb.cells = [nbf.v4.new_markdown_cell(src) if kind == "md" else nbf.v4.new_code_cell(src)
                 for kind, src in CELLS]
+    for i, cell in enumerate(nb.cells):  # fixed ids keep notebook diffs to real changes
+        cell["id"] = f"cell-{i:02d}"
     nbf.write(nb, path)
 
 
