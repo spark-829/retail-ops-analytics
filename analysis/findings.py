@@ -31,7 +31,7 @@ def main() -> None:
         select line_category, count(*) as lines,
                sum(case when line_type = 'return' then 1 else 0 end) as return_lines,
                round(sum(line_amount_gbp), 0) as net_gbp
-        from {marts}.fct_order_lines group by 1 order by lines desc""")))
+        from {marts}.fct_order_lines group by 1 order by lines desc, 1""")))
     out.append("\n" + table(q("""
         select count(*) as lines,
                round(avg(case when is_guest then 1.0 else 0 end), 4) as guest_line_share,
@@ -76,7 +76,7 @@ def main() -> None:
     out.append(table(q("""
         select country, round(sum(line_amount_gbp), 0) as net_gbp, count(distinct customer_id) as customers
         from {marts}.fct_order_lines where line_category = 'product' and country != 'United Kingdom'
-        group by 1 order by net_gbp desc limit 8""")))
+        group by 1 order by net_gbp desc, 1 limit 8""")))
 
     out.append("\n### Products with the highest return value\n")
     out.append(table(q("""
@@ -84,7 +84,7 @@ def main() -> None:
                sum(r.qty_returned) as qty_returned
         from {marts}.fct_returns r join {marts}.dim_product p on p.stock_code = r.stock_code
         where r.line_category = 'product'
-        group by 1, 2 order by returned_gbp desc limit 8""")))
+        group by 1, 2 order by returned_gbp desc, 1, 2 limit 8""")))
 
     out.append("\n### Cohort retention (share of a cohort buying again N months later)\n")
     out.append(table(q("""
@@ -112,7 +112,7 @@ def main() -> None:
     try:
         scores = q("select rfm_segment, count(*) as customers, round(sum(monetary_gbp), 0) as revenue_gbp, "
                    "round(avg(churn_probability_90d), 3) as avg_churn_prob "
-                   "from {ml}.customer_scores group by 1 order by revenue_gbp desc")
+                   "from {ml}.customer_scores group by 1 order by revenue_gbp desc, 1")
         scores["revenue_share"] = (scores["revenue_gbp"] / scores["revenue_gbp"].sum()).round(3)
         out.append("\n### RFM segments at 2011-12-09\n")
         out.append(table(scores))
@@ -125,14 +125,14 @@ def main() -> None:
                sum(case when is_billing_exception then 1 else 0 end) as billing_exceptions,
                round(sum(case when is_billing_exception then freight_variance_gbp else 0 end), 0) as overbilled_gbp,
                round(avg(case when is_on_time then 1.0 else 0 end), 3) as on_time_rate
-        from {marts}.fct_shipments group by 1 order by overbilled_gbp desc""")))
+        from {marts}.fct_shipments group by 1 order by overbilled_gbp desc, 1""")))
     out.append("\n" + table(q("""
         select s.supplier_name, count(*) as po_lines,
                round(avg(case when f.is_on_time then 1.0 else 0 end), 3) as on_time_rate,
                round(avg(f.fill_rate), 3) as avg_fill_rate,
                round(avg(f.lead_time_days), 1) as avg_lead_days
         from {marts}.fct_purchase_orders f join {marts}.dim_supplier s on s.supplier_id = f.supplier_id
-        where f.is_received group by 1 order by on_time_rate""")))
+        where f.is_received group by 1 order by on_time_rate, 1""")))
     out.append("\n" + table(q("""
         select round(avg(case when is_stockout then 1.0 else 0 end), 4) as stockout_day_share,
                round(avg(case when is_below_reorder_point then 1.0 else 0 end), 4) as below_rop_share,
