@@ -6,5 +6,4 @@ select
     {{ parse_any_date('received_date') }} as received_date,
     {{ to_int('qty_received') }} as qty_received,
     _loaded_at
-from {{ source('erp', 'erp_po_receipts') }}
-{{ keep_latest(['trim(po_number)', 'trim(line_no)', 'trim(received_date)']) }}
+from {{ latest_rows(source('erp', 'erp_po_receipts'), ['trim(po_number)', 'trim(line_no)', 'trim(received_date)']) }}

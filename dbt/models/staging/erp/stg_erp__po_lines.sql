@@ -6,5 +6,4 @@ select
     {{ to_int("coalesce(nullif(ordered_qty, ''), qty_ordered)") }} as qty_ordered,
     {{ to_num('unit_cost_gbp') }} as unit_cost_gbp,
     _loaded_at
-from {{ source('erp', 'erp_po_lines') }}
-{{ keep_latest(['trim(po_number)', 'trim(line_no)']) }}
+from {{ latest_rows(source('erp', 'erp_po_lines'), ['trim(po_number)', 'trim(line_no)']) }}

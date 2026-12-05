@@ -31,7 +31,7 @@ select
     c.country,
     a.first_order_date,
     a.last_order_date,
-    {{ dbt.date_trunc('month', 'a.first_order_date') }} as cohort_month,
+    {{ month_start('a.first_order_date') }} as cohort_month,
     {{ dbt.datediff('a.last_order_date', "cast('" ~ var('dataset_end_date') ~ "' as date)", 'day') }} as days_since_last_order,
     a.order_count,
     a.gross_sales_gbp,

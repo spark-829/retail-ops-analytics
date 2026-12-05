@@ -70,22 +70,13 @@ from range(date '{{ start_date }}', date '{{ end_date }}' + interval 1 day, inte
 {#- Incremental config that suits each engine. -#}
 {% macro incremental_strategy() -%}{{ return('merge' if target.type == 'bigquery' else 'delete+insert') }}{%- endmacro %}
 
-{#- Keep the most recently loaded copy of each key (drops duplicate rows and re-sent files). -#}
-{% macro keep_latest(keys) -%}
-where true
-qualify row_number() over (
-    partition by {{ keys | join(', ') }}
-    order by _loaded_at desc, _source_file desc, _row_number desc
-) = 1
-{%- endmacro %}
-
 {#- Incremental filter: rows loaded since the last run (and, optionally, the last N
     business days again). Returns `true` on a full build, so models need no jinja blocks. -#}
 {% macro new_rows_since_last_run(loaded_col='_loaded_at', date_col=none, this_date_col=none, lookback_days=0) -%}
 {%- if is_incremental() -%}
 ({{ loaded_col }} > (select max(this_run._loaded_at) from {{ this }} as this_run)
 {%- if date_col %}
-    or {{ date_col }} >= (select {{ dbt.dateadd('day', -lookback_days, 'max(this_run.' ~ this_date_col ~ ')') }} from {{ this }} as this_run)
+    or {{ date_col }} >= (select cast({{ dbt.dateadd('day', -lookback_days, 'max(this_run.' ~ this_date_col ~ ')') }} as date) from {{ this }} as this_run)
 {%- endif -%}
 )
 {%- else -%}
@@ -112,3 +103,20 @@ select * from {{ ref('stg_erp__items_current') }}
 select * from {{ ref('snap_items') }} where dbt_valid_to is null
 {%- endif -%}
 {%- endmacro %}
+
+{#- Subquery with the most recently loaded copy of each key (drops duplicate rows and
+    re-sent files). Done before the select list, so BigQuery's QUALIFY can't confuse a
+    raw column with a typed output column of the same name. -#}
+{% macro latest_rows(relation, keys) -%}
+(
+    select * from {{ relation }}
+    where true
+    qualify row_number() over (
+        partition by {{ keys | join(', ') }}
+        order by _loaded_at desc, _source_file desc, _row_number desc
+    ) = 1
+) as src
+{%- endmacro %}
+
+{#- First day of the month as a DATE (dbt's date_trunc returns a TIMESTAMP on BigQuery). -#}
+{% macro month_start(col) -%}cast({{ dbt.date_trunc('month', col) }} as date){%- endmacro %}
