@@ -3,11 +3,11 @@
   "name": "cust_note",
   "position": {
     "x": 30,
-    "y": 1584,
-    "z": 15000,
+    "y": 1704,
+    "z": 18000,
     "height": 26,
     "width": 1540,
-    "tabOrder": 15000
+    "tabOrder": 18000
   },
   "visual": {
     "visualType": "textbox",
@@ -19,7 +19,7 @@
               {
                 "textRuns": [
                   {
-                    "value": "All figures on this page come from the real orders. Churn model details: analysis/customer_rfm_churn.ipynb.",
+                    "value": "All figures on this page come from the real orders; cohort charts ignore the filters above. Churn model details: analysis/customer_rfm_churn.ipynb.",
                     "textStyle": {
                       "fontFamily": "Segoe UI",
                       "fontSize": "8pt",

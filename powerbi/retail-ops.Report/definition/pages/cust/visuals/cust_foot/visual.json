@@ -3,11 +3,11 @@
   "name": "cust_foot",
   "position": {
     "x": 30,
-    "y": 1612,
-    "z": 16000,
+    "y": 1732,
+    "z": 19000,
     "height": 26,
     "width": 1540,
-    "tabOrder": 16000
+    "tabOrder": 19000
   },
   "visual": {
     "visualType": "textbox",

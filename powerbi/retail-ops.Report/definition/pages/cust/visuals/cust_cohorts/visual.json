@@ -5,8 +5,8 @@
     "x": 30,
     "y": 648,
     "z": 13000,
-    "height": 560,
-    "width": 1540,
+    "height": 680,
+    "width": 1110,
     "tabOrder": 13000
   },
   "visual": {
@@ -98,6 +98,17 @@
       "values": [
         {
           "properties": {
+            "fontSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "10D"
+                }
+              }
+            }
+          }
+        },
+        {
+          "properties": {
             "backColor": {
               "solid": {
                 "color": {
@@ -120,12 +131,22 @@
                               "Literal": {
                                 "Value": "'#FFFFFF'"
                               }
+                            },
+                            "value": {
+                              "Literal": {
+                                "Value": "0D"
+                              }
                             }
                           },
                           "max": {
                             "color": {
                               "Literal": {
-                                "Value": "'#2A78D6'"
+                                "Value": "'#519CED'"
+                              }
+                            },
+                            "value": {
+                              "Literal": {
+                                "Value": "0.5D"
                               }
                             }
                           }
@@ -166,7 +187,7 @@
             "fontSize": {
               "expr": {
                 "Literal": {
-                  "Value": "9D"
+                  "Value": "10D"
                 }
               }
             }
@@ -190,7 +211,7 @@
             "fontSize": {
               "expr": {
                 "Literal": {
-                  "Value": "9D"
+                  "Value": "10D"
                 }
               }
             }
@@ -514,7 +535,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Share of each first-order cohort buying again N months later (cohort filters don''t apply here)'"
+                  "Value": "'Share of each first-order cohort buying again N months later · darkest blue = 50% or more'"
                 }
               }
             },
@@ -611,5 +632,57 @@
       ]
     },
     "drillFilterOtherVisuals": true
+  },
+  "filterConfig": {
+    "filters": [
+      {
+        "name": "8a1e6b6af6005351894f",
+        "field": {
+          "Column": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "fct_customer_cohorts"
+              }
+            },
+            "Property": "months_since_first_order"
+          }
+        },
+        "type": "Advanced",
+        "filter": {
+          "Version": 2,
+          "From": [
+            {
+              "Name": "x",
+              "Entity": "fct_customer_cohorts",
+              "Type": 0
+            }
+          ],
+          "Where": [
+            {
+              "Condition": {
+                "Comparison": {
+                  "ComparisonKind": 1,
+                  "Left": {
+                    "Column": {
+                      "Expression": {
+                        "SourceRef": {
+                          "Source": "x"
+                        }
+                      },
+                      "Property": "months_since_first_order"
+                    }
+                  },
+                  "Right": {
+                    "Literal": {
+                      "Value": "0L"
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        }
+      }
+    ]
   }
 }

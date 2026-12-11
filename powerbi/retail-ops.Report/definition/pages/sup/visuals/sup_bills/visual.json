@@ -4,10 +4,10 @@
   "position": {
     "x": 30,
     "y": 1008,
-    "z": 16000,
+    "z": 17000,
     "height": 340,
-    "width": 1540,
-    "tabOrder": 16000
+    "width": 1010,
+    "tabOrder": 17000
   },
   "visual": {
     "visualType": "tableEx",
@@ -104,6 +104,21 @@
               "queryRef": "_Measures.Variance (exceptions)",
               "nativeQueryRef": "Variance (exceptions)",
               "displayName": "Variance"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "_Measures"
+                    }
+                  },
+                  "Property": "Variance % (exceptions)"
+                }
+              },
+              "queryRef": "_Measures.Variance % (exceptions)",
+              "nativeQueryRef": "Variance % (exceptions)",
+              "displayName": "Variance %"
             }
           ]
         }
@@ -126,6 +141,252 @@
         ],
         "isDefaultSort": true
       }
+    },
+    "objects": {
+      "columnHeaders": [
+        {
+          "properties": {
+            "autoSizeColumnWidth": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            },
+            "fontSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "10D"
+                }
+              }
+            },
+            "fontColor": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#4A4944'"
+                    }
+                  }
+                }
+              }
+            },
+            "wordWrap": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "values": [
+        {
+          "properties": {
+            "fontSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "10D"
+                }
+              }
+            },
+            "fontColorPrimary": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#1C1C1A'"
+                    }
+                  }
+                }
+              }
+            },
+            "fontColorSecondary": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#1C1C1A'"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "total": [
+        {
+          "properties": {
+            "fontSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "10D"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "columnWidth": [
+        {
+          "properties": {
+            "value": {
+              "expr": {
+                "Literal": {
+                  "Value": "141.7D"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "fct_shipments.shipment_id"
+          }
+        },
+        {
+          "properties": {
+            "value": {
+              "expr": {
+                "Literal": {
+                  "Value": "167.4D"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "fct_shipments.carrier"
+          }
+        },
+        {
+          "properties": {
+            "value": {
+              "expr": {
+                "Literal": {
+                  "Value": "128.8D"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "fct_shipments.ship_date"
+          }
+        },
+        {
+          "properties": {
+            "value": {
+              "expr": {
+                "Literal": {
+                  "Value": "128.8D"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "_Measures.Quoted (exceptions)"
+          }
+        },
+        {
+          "properties": {
+            "value": {
+              "expr": {
+                "Literal": {
+                  "Value": "128.8D"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "_Measures.Billed (exceptions)"
+          }
+        },
+        {
+          "properties": {
+            "value": {
+              "expr": {
+                "Literal": {
+                  "Value": "154.6D"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "_Measures.Variance (exceptions)"
+          }
+        },
+        {
+          "properties": {
+            "value": {
+              "expr": {
+                "Literal": {
+                  "Value": "115.9D"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "_Measures.Variance % (exceptions)"
+          }
+        }
+      ],
+      "columnFormatting": [
+        {
+          "properties": {
+            "dataBars": {
+              "positiveColor": {
+                "solid": {
+                  "color": {
+                    "expr": {
+                      "Literal": {
+                        "Value": "'#9DC8F7'"
+                      }
+                    }
+                  }
+                }
+              },
+              "negativeColor": {
+                "solid": {
+                  "color": {
+                    "expr": {
+                      "Literal": {
+                        "Value": "'#A3A19A'"
+                      }
+                    }
+                  }
+                }
+              },
+              "axisColor": {
+                "solid": {
+                  "color": {
+                    "expr": {
+                      "Literal": {
+                        "Value": "'#E3E1DA'"
+                      }
+                    }
+                  }
+                }
+              },
+              "reverseDirection": {
+                "expr": {
+                  "Literal": {
+                    "Value": "false"
+                  }
+                }
+              },
+              "hideText": {
+                "expr": {
+                  "Literal": {
+                    "Value": "false"
+                  }
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "_Measures.Variance (exceptions)"
+          }
+        }
+      ]
     },
     "visualContainerObjects": {
       "background": [
@@ -488,7 +749,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Shipment: Shipment ID (synthetic).\nCarrier: Invented carrier name (synthetic).\nShip date: Day the parcel left the warehouse.\nQuoted: Rate-card price, billing exceptions only.\nBilled: Invoiced amount, billing exceptions only.\nVariance: Billed minus quoted, billing exceptions only.'"
+                  "Value": "'Shipment: Shipment ID (synthetic).\nCarrier: Invented carrier name (synthetic).\nShip date: Day the parcel left the warehouse.\nQuoted: Rate-card price, billing exceptions only.\nBilled: Invoiced amount, billing exceptions only.\nVariance: Billed minus quoted, billing exceptions only.\nVariance %: Billed minus quoted, as a share of the quote, billing exceptions only.'"
                 }
               }
             },
