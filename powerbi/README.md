@@ -28,6 +28,22 @@ Each page has its own filter row and a Reset button, a "?" on every visual that 
 the data dates in the header, and a footer that says which data is real and which is synthetic.
 The two synthetic pages say so next to the page title.
 
+## Layout and colour
+
+- **No empty strips.** Table columns are sized to fill their visual (`columnWidth` per column), and a
+  narrow table gets a companion beside it instead of white space: a rate chart above the returns
+  table, a "what to do first" note under the carrier scorecard, overbilled-by-month next to the
+  dispute list, a retention curve and month-1 trend next to the cohort heatmap, revenue at risk by
+  segment next to the win-back list.
+- **One palette**, checked with the dataviz skill's `validate_palette.js` (colour-blind and
+  normal-vision separation pass): one blue accent for every single-series chart, grey for context
+  (last year, counts), categorical slots in a fixed order for multi-series charts, and each carrier
+  keeps its colour on every visual. The cohort heatmap is one blue ramp from 0 to 50% (month 0,
+  always 100%, is left out so the shades spread). Red and amber appear only on bad cells: days of
+  cover under 7 and under 14.
+- The reorder list shows selling items only (units/day above 0); items with no demand have no days
+  of cover and used to fill the top of the list.
+
 ## Model
 
 - **Source:** `GoogleBigQuery.Database` with `BillingProject` set to the project in the `BqProject`

@@ -3,11 +3,11 @@
   "name": "cust_winback",
   "position": {
     "x": 30,
-    "y": 1228,
-    "z": 14000,
+    "y": 1348,
+    "z": 16000,
     "height": 340,
-    "width": 1540,
-    "tabOrder": 14000
+    "width": 1010,
+    "tabOrder": 16000
   },
   "visual": {
     "visualType": "tableEx",
@@ -143,6 +143,192 @@
       }
     },
     "objects": {
+      "columnHeaders": [
+        {
+          "properties": {
+            "autoSizeColumnWidth": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            },
+            "fontSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "10D"
+                }
+              }
+            },
+            "fontColor": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#4A4944'"
+                    }
+                  }
+                }
+              }
+            },
+            "wordWrap": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "values": [
+        {
+          "properties": {
+            "fontSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "10D"
+                }
+              }
+            },
+            "fontColorPrimary": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#1C1C1A'"
+                    }
+                  }
+                }
+              }
+            },
+            "fontColorSecondary": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#1C1C1A'"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "total": [
+        {
+          "properties": {
+            "fontSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "10D"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "columnWidth": [
+        {
+          "properties": {
+            "value": {
+              "expr": {
+                "Literal": {
+                  "Value": "107.3D"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "customer_scores.customer_id"
+          }
+        },
+        {
+          "properties": {
+            "value": {
+              "expr": {
+                "Literal": {
+                  "Value": "161.0D"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "customer_scores.rfm_segment"
+          }
+        },
+        {
+          "properties": {
+            "value": {
+              "expr": {
+                "Literal": {
+                  "Value": "147.6D"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "customer_scores.recency_days"
+          }
+        },
+        {
+          "properties": {
+            "value": {
+              "expr": {
+                "Literal": {
+                  "Value": "93.9D"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "customer_scores.frequency"
+          }
+        },
+        {
+          "properties": {
+            "value": {
+              "expr": {
+                "Literal": {
+                  "Value": "134.2D"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "customer_scores.monetary_gbp"
+          }
+        },
+        {
+          "properties": {
+            "value": {
+              "expr": {
+                "Literal": {
+                  "Value": "134.2D"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "customer_scores.churn_probability_90d"
+          }
+        },
+        {
+          "properties": {
+            "value": {
+              "expr": {
+                "Literal": {
+                  "Value": "187.8D"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "_Measures.Revenue at Risk"
+          }
+        }
+      ],
       "columnFormatting": [
         {
           "properties": {
@@ -152,7 +338,7 @@
                   "color": {
                     "expr": {
                       "Literal": {
-                        "Value": "'#2A78D6'"
+                        "Value": "'#9DC8F7'"
                       }
                     }
                   }

@@ -244,6 +244,12 @@ table _Measures
 		displayFolder: Freight
 		lineageTag: d66a5d7f-fa93-55c6-a9e8-73c9aaa74fa0
 
+	/// Billed minus quoted, as a share of the quote, billing exceptions only.
+	measure 'Variance % (exceptions)' = DIVIDE ( [Variance (exceptions)], [Quoted (exceptions)] )
+		formatString: 0.0%
+		displayFolder: Freight
+		lineageTag: 63ed8819-23d7-5c44-9275-ba4fafd8281d
+
 	/// Customers with an RFM score.
 	measure 'Scored Customers' = COUNTROWS ( customer_scores )
 		formatString: #,0

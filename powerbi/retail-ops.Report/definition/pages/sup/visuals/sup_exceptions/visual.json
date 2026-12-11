@@ -6,7 +6,7 @@
     "y": 648,
     "z": 14000,
     "height": 340,
-    "width": 760,
+    "width": 1010,
     "tabOrder": 14000
   },
   "visual": {
@@ -272,7 +272,7 @@
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#2A78D6'"
+                      "Value": "'#257DE0'"
                     }
                   }
                 }
@@ -313,48 +313,7 @@
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#1BAF7A'"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "selector": {
-            "data": [
-              {
-                "scopeId": {
-                  "Comparison": {
-                    "ComparisonKind": 0,
-                    "Left": {
-                      "Column": {
-                        "Expression": {
-                          "SourceRef": {
-                            "Entity": "fct_shipments"
-                          }
-                        },
-                        "Property": "carrier"
-                      }
-                    },
-                    "Right": {
-                      "Literal": {
-                        "Value": "'Parcelway'"
-                      }
-                    }
-                  }
-                }
-              }
-            ]
-          }
-        },
-        {
-          "properties": {
-            "fill": {
-              "solid": {
-                "color": {
-                  "expr": {
-                    "Literal": {
-                      "Value": "'#EB6834'"
+                      "Value": "'#F47230'"
                     }
                   }
                 }
@@ -395,7 +354,48 @@
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#7A4FC2'"
+                      "Value": "'#00B894'"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "selector": {
+            "data": [
+              {
+                "scopeId": {
+                  "Comparison": {
+                    "ComparisonKind": 0,
+                    "Left": {
+                      "Column": {
+                        "Expression": {
+                          "SourceRef": {
+                            "Entity": "fct_shipments"
+                          }
+                        },
+                        "Property": "carrier"
+                      }
+                    },
+                    "Right": {
+                      "Literal": {
+                        "Value": "'Parcelway'"
+                      }
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "properties": {
+            "fill": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#F2A600'"
                     }
                   }
                 }
