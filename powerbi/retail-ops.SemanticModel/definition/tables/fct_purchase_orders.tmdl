@@ -1,0 +1,111 @@
+/// Purchase order lines with receipts (synthetic).
+table fct_purchase_orders
+	lineageTag: e5a4eb17-c10d-5364-882b-a2a0b64189e1
+
+	/// Purchase order number (synthetic).
+	column po_number
+		dataType: string
+		lineageTag: 1fdd4c22-ce9d-5f53-9b4a-7a20e7360973
+		sourceColumn: po_number
+
+		annotation SummarizationSetBy = User
+
+	/// Supplier on the purchase order.
+	column supplier_id
+		dataType: string
+		lineageTag: 54635542-ac83-5067-8fc9-d577bc979ceb
+		sourceColumn: supplier_id
+
+		annotation SummarizationSetBy = User
+
+	/// Day the purchase order was placed (synthetic).
+	column order_date
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		lineageTag: 9a904f3b-487d-562c-ad82-04756df6fd45
+		summarizeBy: none
+		sourceColumn: order_date
+
+		annotation UnderlyingDateTimeDataType = Date
+
+		annotation SummarizationSetBy = User
+
+	/// Units ordered.
+	column qty_ordered
+		dataType: int64
+		formatString: #,0
+		lineageTag: 687252bf-0ed9-545a-9f47-a5267c683803
+		summarizeBy: none
+		sourceColumn: qty_ordered
+
+		annotation SummarizationSetBy = User
+
+	/// Units received.
+	column qty_received
+		dataType: int64
+		formatString: #,0
+		lineageTag: db96560e-6750-57be-8c92-7864e362a869
+		summarizeBy: none
+		sourceColumn: qty_received
+
+		annotation SummarizationSetBy = User
+
+	/// Units ordered x unit cost in GBP.
+	column ordered_value_gbp
+		dataType: double
+		formatString: £#,0
+		lineageTag: 89c6936c-6aba-54ef-b138-3af6e10833df
+		summarizeBy: none
+		sourceColumn: ordered_value_gbp
+
+		annotation SummarizationSetBy = User
+
+	/// True once goods arrived.
+	column is_received
+		dataType: boolean
+		lineageTag: 0430905b-2df2-5826-8254-b430b64ffb11
+		summarizeBy: none
+		sourceColumn: is_received
+
+		annotation SummarizationSetBy = User
+
+	/// Days from order to receipt.
+	column lead_time_days
+		dataType: int64
+		formatString: #,0
+		lineageTag: 4f776ee5-ff7a-5a25-803a-0965d729382d
+		summarizeBy: none
+		sourceColumn: lead_time_days
+
+		annotation SummarizationSetBy = User
+
+	/// Received on or before the promised date.
+	column is_on_time
+		dataType: boolean
+		lineageTag: 214ee67e-9c69-54c9-8dd0-4cd7b7525b59
+		summarizeBy: none
+		sourceColumn: is_on_time
+
+		annotation SummarizationSetBy = User
+
+	/// Received at least the quantity ordered.
+	column is_in_full
+		dataType: boolean
+		lineageTag: 08135367-50ab-5306-9889-a8dcf4dfddb8
+		summarizeBy: none
+		sourceColumn: is_in_full
+
+		annotation SummarizationSetBy = User
+
+	partition fct_purchase_orders = m
+		mode: import
+		source =
+				let
+				    Source = GoogleBigQuery.Database([BillingProject = BqProject, UseStorageApi = false]),
+				    Project = Source{[Name = BqProject]}[Data],
+				    Dataset = Project{[Name = "marts", Kind = "Schema"]}[Data],
+				    Data = Dataset{[Name = "fct_purchase_orders", Kind = "Table"]}[Data],
+				    Kept = Table.SelectColumns(Data, {"po_number", "supplier_id", "order_date", "qty_ordered", "qty_received", "ordered_value_gbp", "is_received", "lead_time_days", "is_on_time", "is_in_full"}),
+				    Typed = Table.TransformColumnTypes(Kept, {{"po_number", type text}, {"supplier_id", type text}, {"order_date", type date}, {"qty_ordered", Int64.Type}, {"qty_received", Int64.Type}, {"ordered_value_gbp", type number}, {"is_received", type logical}, {"lead_time_days", Int64.Type}, {"is_on_time", type logical}, {"is_in_full", type logical}}, "en-US")
+				in
+				    Typed

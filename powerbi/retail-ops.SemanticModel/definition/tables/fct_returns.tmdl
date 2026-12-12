@@ -1,0 +1,57 @@
+/// Real cancelled lines (product lines only), as positive values.
+table fct_returns
+	lineageTag: 4fb320a0-806f-5a4b-9199-cdcb66bd3873
+
+	/// Day of the cancellation.
+	column invoice_date
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		lineageTag: dc84b227-c754-5b22-bc60-cda64f67f4fb
+		summarizeBy: none
+		sourceColumn: invoice_date
+
+		annotation UnderlyingDateTimeDataType = Date
+
+		annotation SummarizationSetBy = User
+
+	/// The product's stock code.
+	column stock_code
+		dataType: string
+		lineageTag: 3f083916-24de-5c92-9041-92bfd313dbf3
+		sourceColumn: stock_code
+
+		annotation SummarizationSetBy = User
+
+	/// Units on the cancelled line.
+	column qty_returned
+		dataType: int64
+		formatString: #,0
+		lineageTag: 08e82be1-810c-5cf4-9cab-89552cf272b2
+		summarizeBy: none
+		sourceColumn: qty_returned
+
+		annotation SummarizationSetBy = User
+
+	/// Value of the cancelled line in GBP.
+	column return_value_gbp
+		dataType: double
+		formatString: £#,0
+		lineageTag: 7ea3128a-28a3-5ff0-aadc-a45d7c48cb98
+		summarizeBy: none
+		sourceColumn: return_value_gbp
+
+		annotation SummarizationSetBy = User
+
+	partition fct_returns = m
+		mode: import
+		source =
+				let
+				    Source = GoogleBigQuery.Database([BillingProject = BqProject, UseStorageApi = false]),
+				    Project = Source{[Name = BqProject]}[Data],
+				    Dataset = Project{[Name = "marts", Kind = "Schema"]}[Data],
+				    Data = Dataset{[Name = "fct_returns", Kind = "Table"]}[Data],
+				    Filtered = Table.SelectRows(Data, each [line_category] = "product"),
+				    Kept = Table.SelectColumns(Filtered, {"invoice_date", "stock_code", "qty_returned", "return_value_gbp"}),
+				    Typed = Table.TransformColumnTypes(Kept, {{"invoice_date", type date}, {"stock_code", type text}, {"qty_returned", Int64.Type}, {"return_value_gbp", type number}}, "en-US")
+				in
+				    Typed

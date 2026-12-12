@@ -1,0 +1,68 @@
+/// Monthly first-order cohorts and the share still buying N months later.
+table fct_customer_cohorts
+	lineageTag: e46d9767-c8f7-552f-a057-4c2e0ddcaa17
+
+	/// Month of the customers' first order.
+	column cohort_month
+		dataType: dateTime
+		formatString: yyyy-mm
+		lineageTag: 9501704a-5945-5a5f-93a1-74025c665b44
+		summarizeBy: none
+		sourceColumn: cohort_month
+
+		annotation UnderlyingDateTimeDataType = Date
+
+		annotation SummarizationSetBy = User
+
+	/// 0 = the first month.
+	column months_since_first_order
+		dataType: int64
+		formatString: #,0
+		lineageTag: cc105788-1742-5df2-bfb3-322daeca2ce7
+		summarizeBy: none
+		sourceColumn: months_since_first_order
+
+		annotation SummarizationSetBy = User
+
+	/// Customers whose first order was in that month.
+	column cohort_size
+		dataType: int64
+		formatString: #,0
+		lineageTag: 82fcf350-9864-5a2e-8459-85d95d20a1d5
+		summarizeBy: none
+		sourceColumn: cohort_size
+
+		annotation SummarizationSetBy = User
+
+	/// Cohort customers who ordered in that month.
+	column active_customers
+		dataType: int64
+		formatString: #,0
+		lineageTag: 5bf68386-9b22-50d8-924c-ecf00a5e545f
+		summarizeBy: none
+		sourceColumn: active_customers
+
+		annotation SummarizationSetBy = User
+
+	/// Active customers / cohort size.
+	column retention_rate
+		dataType: double
+		formatString: 0.0%
+		lineageTag: ac689a06-3e23-572d-92d3-1a3780bcd8e1
+		summarizeBy: none
+		sourceColumn: retention_rate
+
+		annotation SummarizationSetBy = User
+
+	partition fct_customer_cohorts = m
+		mode: import
+		source =
+				let
+				    Source = GoogleBigQuery.Database([BillingProject = BqProject, UseStorageApi = false]),
+				    Project = Source{[Name = BqProject]}[Data],
+				    Dataset = Project{[Name = "marts", Kind = "Schema"]}[Data],
+				    Data = Dataset{[Name = "fct_customer_cohorts", Kind = "Table"]}[Data],
+				    Kept = Table.SelectColumns(Data, {"cohort_month", "months_since_first_order", "cohort_size", "active_customers", "retention_rate"}),
+				    Typed = Table.TransformColumnTypes(Kept, {{"cohort_month", type date}, {"months_since_first_order", Int64.Type}, {"cohort_size", Int64.Type}, {"active_customers", Int64.Type}, {"retention_rate", type number}}, "en-US")
+				in
+				    Typed

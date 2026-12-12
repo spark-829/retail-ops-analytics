@@ -1,0 +1,114 @@
+/// RFM segment and 90-day churn probability per customer, written daily by analysis/score_customers.py.
+table customer_scores
+	lineageTag: 2f04e6f8-d5fa-5409-ab69-7ef33507c653
+
+	/// Customer ID.
+	column customer_id
+		dataType: string
+		lineageTag: 3ceda82c-d593-5c4e-ae7d-291620da4d4d
+		sourceColumn: customer_id
+
+		annotation SummarizationSetBy = User
+
+	/// Days from the last order to the scoring date.
+	column recency_days
+		dataType: int64
+		formatString: #,0
+		lineageTag: 281736a1-7732-5b29-894f-ba89c7757d67
+		summarizeBy: none
+		sourceColumn: recency_days
+
+		annotation SummarizationSetBy = User
+
+	/// Number of orders.
+	column frequency
+		dataType: int64
+		formatString: #,0
+		lineageTag: 681beb5a-d352-5c2a-b041-5ac058e558c2
+		summarizeBy: none
+		sourceColumn: frequency
+
+		annotation SummarizationSetBy = User
+
+	/// Net revenue from the customer in GBP.
+	column monetary_gbp
+		dataType: double
+		formatString: £#,0
+		lineageTag: 6c8e0480-505b-5932-8dc6-5b0ace873873
+		summarizeBy: none
+		sourceColumn: monetary_gbp
+
+		annotation SummarizationSetBy = User
+
+	/// Recency quintile, 5 = most recent.
+	column r_score
+		dataType: int64
+		formatString: #,0
+		lineageTag: b9144a95-a607-5c3f-a4eb-e35200d376e4
+		summarizeBy: none
+		sourceColumn: r_score
+
+		annotation SummarizationSetBy = User
+
+	/// Frequency quintile, 5 = most orders.
+	column f_score
+		dataType: int64
+		formatString: #,0
+		lineageTag: dc7eb2a4-243f-55c6-929d-a7f87bb1f6a6
+		summarizeBy: none
+		sourceColumn: f_score
+
+		annotation SummarizationSetBy = User
+
+	/// Monetary quintile, 5 = highest revenue.
+	column m_score
+		dataType: int64
+		formatString: #,0
+		lineageTag: cba0b804-07dc-50c1-81a7-7deb24606a2a
+		summarizeBy: none
+		sourceColumn: m_score
+
+		annotation SummarizationSetBy = User
+
+	/// Segment from the R, F and M scores (analysis/churn.py).
+	column rfm_segment
+		dataType: string
+		lineageTag: 2b084b80-beb1-5d1d-8421-1a86e68bc58b
+		sourceColumn: rfm_segment
+
+		annotation SummarizationSetBy = User
+
+	/// Chance of no order in the next 90 days (gradient boosting model).
+	column churn_probability_90d
+		dataType: double
+		formatString: 0.0%
+		lineageTag: 4f0ed530-103d-5019-aac4-71109f05d533
+		summarizeBy: none
+		sourceColumn: churn_probability_90d
+
+		annotation SummarizationSetBy = User
+
+	/// Date the scores were computed for.
+	column scored_as_of
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		lineageTag: 026611f9-9dd3-57e0-adea-51cf5b41d1a7
+		summarizeBy: none
+		sourceColumn: scored_as_of
+
+		annotation UnderlyingDateTimeDataType = Date
+
+		annotation SummarizationSetBy = User
+
+	partition customer_scores = m
+		mode: import
+		source =
+				let
+				    Source = GoogleBigQuery.Database([BillingProject = BqProject, UseStorageApi = false]),
+				    Project = Source{[Name = BqProject]}[Data],
+				    Dataset = Project{[Name = "ml", Kind = "Schema"]}[Data],
+				    Data = Dataset{[Name = "customer_scores", Kind = "Table"]}[Data],
+				    Kept = Table.SelectColumns(Data, {"customer_id", "recency_days", "frequency", "monetary_gbp", "r_score", "f_score", "m_score", "rfm_segment", "churn_probability_90d", "scored_as_of"}),
+				    Typed = Table.TransformColumnTypes(Kept, {{"customer_id", type text}, {"recency_days", Int64.Type}, {"frequency", Int64.Type}, {"monetary_gbp", type number}, {"r_score", Int64.Type}, {"f_score", Int64.Type}, {"m_score", Int64.Type}, {"rfm_segment", type text}, {"churn_probability_90d", type number}, {"scored_as_of", type date}}, "en-US")
+				in
+				    Typed

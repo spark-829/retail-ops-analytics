@@ -1,0 +1,60 @@
+/// One row per day, Dec 2009 to Dec 2011.
+table dim_date
+	lineageTag: 3ef8efcf-3b19-585b-bfa4-fc36d88c75fc
+	dataCategory: Time
+
+	/// Calendar day.
+	column date_day
+		dataType: dateTime
+		isKey
+		formatString: yyyy-mm-dd
+		lineageTag: 1050785a-764a-58dd-be47-b9a57bf42594
+		summarizeBy: none
+		sourceColumn: date_day
+
+		annotation UnderlyingDateTimeDataType = Date
+
+		annotation SummarizationSetBy = User
+
+	/// Calendar year.
+	column year
+		dataType: int64
+		formatString: 0
+		lineageTag: c2460182-0473-5f91-ac30-111806ecb285
+		summarizeBy: none
+		sourceColumn: year
+
+		annotation SummarizationSetBy = User
+
+	/// Calendar month, as yyyy-mm.
+	column year_month
+		dataType: string
+		lineageTag: 566a75e7-8a65-59b8-b4aa-ade383115b2e
+		sourceColumn: year_month
+
+		annotation SummarizationSetBy = User
+
+	/// First day of the month.
+	column month_start
+		dataType: dateTime
+		formatString: yyyy-mm
+		lineageTag: 1d83336e-0777-5b1b-a5e4-c70556a9b8aa
+		summarizeBy: none
+		sourceColumn: month_start
+
+		annotation UnderlyingDateTimeDataType = Date
+
+		annotation SummarizationSetBy = User
+
+	partition dim_date = m
+		mode: import
+		source =
+				let
+				    Source = GoogleBigQuery.Database([BillingProject = BqProject, UseStorageApi = false]),
+				    Project = Source{[Name = BqProject]}[Data],
+				    Dataset = Project{[Name = "marts", Kind = "Schema"]}[Data],
+				    Data = Dataset{[Name = "dim_date", Kind = "Table"]}[Data],
+				    Kept = Table.SelectColumns(Data, {"date_day", "year", "year_month", "month_start"}),
+				    Typed = Table.TransformColumnTypes(Kept, {{"date_day", type date}, {"year", Int64.Type}, {"year_month", type text}, {"month_start", type date}}, "en-US")
+				in
+				    Typed

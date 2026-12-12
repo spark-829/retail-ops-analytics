@@ -1,0 +1,32 @@
+/// One row per customer ID in the real orders.
+table dim_customer
+	lineageTag: 4656834b-0ca9-5995-ad31-5e93458bac27
+
+	/// Customer ID from the order data.
+	column customer_id
+		dataType: string
+		lineageTag: 7a8c3b06-03c4-5124-bd77-8157c544313d
+		sourceColumn: customer_id
+
+		annotation SummarizationSetBy = User
+
+	/// Country on the customer's first order.
+	column country
+		dataType: string
+		lineageTag: e6683141-b754-5785-b74d-b2ad76e0c54d
+		sourceColumn: country
+
+		annotation SummarizationSetBy = User
+
+	partition dim_customer = m
+		mode: import
+		source =
+				let
+				    Source = GoogleBigQuery.Database([BillingProject = BqProject, UseStorageApi = false]),
+				    Project = Source{[Name = BqProject]}[Data],
+				    Dataset = Project{[Name = "marts", Kind = "Schema"]}[Data],
+				    Data = Dataset{[Name = "dim_customer", Kind = "Table"]}[Data],
+				    Kept = Table.SelectColumns(Data, {"customer_id", "country"}),
+				    Typed = Table.TransformColumnTypes(Kept, {{"customer_id", type text}, {"country", type text}}, "en-US")
+				in
+				    Typed

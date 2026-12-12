@@ -1,0 +1,50 @@
+/// Twelve invented suppliers (synthetic).
+table dim_supplier
+	lineageTag: 8002eab2-acf0-53b3-b5fa-85906e814850
+
+	/// Supplier key.
+	column supplier_id
+		dataType: string
+		lineageTag: afebe2cd-17eb-59b7-a423-51965ec03861
+		sourceColumn: supplier_id
+
+		annotation SummarizationSetBy = User
+
+	/// Invented supplier name (synthetic).
+	column supplier_name
+		dataType: string
+		lineageTag: 51d27227-ca37-5a53-b1b5-93e3f5401bb0
+		sourceColumn: supplier_name
+
+		annotation SummarizationSetBy = User
+
+	/// Supplier country (synthetic).
+	column supplier_country
+		dataType: string
+		lineageTag: 7596478f-e4c1-5f5d-a3b0-c172dd480308
+		sourceColumn: supplier_country
+
+		annotation SummarizationSetBy = User
+
+	/// Days the supplier promises (synthetic).
+	column promised_lead_time_days
+		dataType: int64
+		formatString: #,0
+		lineageTag: 9d2b352a-6bf6-5f02-8b9b-eff32ccd9b9d
+		summarizeBy: none
+		sourceColumn: promised_lead_time_days
+
+		annotation SummarizationSetBy = User
+
+	partition dim_supplier = m
+		mode: import
+		source =
+				let
+				    Source = GoogleBigQuery.Database([BillingProject = BqProject, UseStorageApi = false]),
+				    Project = Source{[Name = BqProject]}[Data],
+				    Dataset = Project{[Name = "marts", Kind = "Schema"]}[Data],
+				    Data = Dataset{[Name = "dim_supplier", Kind = "Table"]}[Data],
+				    Kept = Table.SelectColumns(Data, {"supplier_id", "supplier_name", "supplier_country", "promised_lead_time_days"}),
+				    Typed = Table.TransformColumnTypes(Kept, {{"supplier_id", type text}, {"supplier_name", type text}, {"supplier_country", type text}, {"promised_lead_time_days", Int64.Type}}, "en-US")
+				in
+				    Typed

@@ -1,0 +1,98 @@
+/// Real invoice lines (product lines only): sales positive, returns negative.
+table fct_order_lines
+	lineageTag: e76296b0-42fe-5e66-bcad-b865ab9d5412
+
+	/// Invoice number; a C prefix marks a cancellation.
+	column invoice_no
+		dataType: string
+		lineageTag: 97949a88-b0f8-5b1b-9e83-346a59c80976
+		sourceColumn: invoice_no
+
+		annotation SummarizationSetBy = User
+
+	/// Day of the invoice.
+	column invoice_date
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		lineageTag: c578958e-d77c-5113-b732-03622652ecea
+		summarizeBy: none
+		sourceColumn: invoice_date
+
+		annotation UnderlyingDateTimeDataType = Date
+
+		annotation SummarizationSetBy = User
+
+	/// Customer ID; blank for guest checkouts.
+	column customer_id
+		dataType: string
+		lineageTag: 6a62e2de-9f74-5c98-9f91-91bf6d947106
+		sourceColumn: customer_id
+
+		annotation SummarizationSetBy = User
+
+	/// True when the order has no customer ID.
+	column is_guest
+		dataType: boolean
+		lineageTag: 1c3a3bd4-6ee2-5fd2-8806-306d88252aa8
+		summarizeBy: none
+		sourceColumn: is_guest
+
+		annotation SummarizationSetBy = User
+
+	/// Country of the order.
+	column country
+		dataType: string
+		lineageTag: d44c8527-9936-5f9c-93bd-530445d32f74
+		sourceColumn: country
+
+		annotation SummarizationSetBy = User
+
+	/// The product's stock code.
+	column stock_code
+		dataType: string
+		lineageTag: 5a1b538a-bc6a-5cc3-be7f-03f2194a092b
+		sourceColumn: stock_code
+
+		annotation SummarizationSetBy = User
+
+	/// sale, or return (a cancelled line, negative).
+	column line_type
+		dataType: string
+		lineageTag: d92dcc4c-e07b-5231-97fb-871dcd01d3c5
+		sourceColumn: line_type
+
+		annotation SummarizationSetBy = User
+
+	/// Units; negative on returns.
+	column quantity
+		dataType: int64
+		formatString: #,0
+		lineageTag: 53f13d48-d730-5b94-a8d8-131fbabeedee
+		summarizeBy: none
+		sourceColumn: quantity
+
+		annotation SummarizationSetBy = User
+
+	/// Quantity x unit price in GBP; negative on returns.
+	column line_amount_gbp
+		dataType: double
+		formatString: £#,0.00
+		lineageTag: 4027ea1e-48dd-598a-8c62-9025410edf35
+		summarizeBy: none
+		sourceColumn: line_amount_gbp
+
+		annotation SummarizationSetBy = User
+
+	partition fct_order_lines = m
+		mode: import
+		source =
+				let
+				    Source = GoogleBigQuery.Database([BillingProject = BqProject, UseStorageApi = false]),
+				    Project = Source{[Name = BqProject]}[Data],
+				    Dataset = Project{[Name = "marts", Kind = "Schema"]}[Data],
+				    Data = Dataset{[Name = "fct_order_lines", Kind = "Table"]}[Data],
+				    Filtered = Table.SelectRows(Data, each [line_category] = "product"),
+				    Kept = Table.SelectColumns(Filtered, {"invoice_no", "invoice_date", "customer_id", "is_guest", "country", "stock_code", "line_type", "quantity", "line_amount_gbp"}),
+				    Typed = Table.TransformColumnTypes(Kept, {{"invoice_no", type text}, {"invoice_date", type date}, {"customer_id", type text}, {"is_guest", type logical}, {"country", type text}, {"stock_code", type text}, {"line_type", type text}, {"quantity", Int64.Type}, {"line_amount_gbp", type number}}, "en-US")
+				in
+				    Typed
