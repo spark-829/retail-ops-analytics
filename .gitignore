@@ -12,3 +12,5 @@ __pycache__/
 *.duckdb.wal
 .env
 *.json.key
+# Microsoft JSON schemas downloaded by powerbi/tools/validate_pbir.py
+powerbi/tools/schema_cache/
