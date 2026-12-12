@@ -80,7 +80,7 @@ On BigQuery, the incremental models merge on their keys and are partitioned by m
 clustered by stock code. They pick up rows by load time, so a late file is caught on the
 next run.
 
-**Tests (112):** `unique` and `not_null` on every primary key, `relationships` on every
+**Tests (113):** `unique` and `not_null` on every primary key, `relationships` on every
 foreign key, `accepted_values`, and project-specific generic tests (`not_negative`,
 `expression_is_true`, `unique_combination`, `share_below`). Business rules tested:
 
@@ -89,7 +89,9 @@ foreign key, `accepted_values`, and project-specific generic tests (`not_negativ
 - nothing is delivered before it ships, and nothing is received before it is ordered;
 - `fct_order_lines` reconciles to staging (row count and revenue), which catches lost or
   doubled rows in the incremental merge;
-- every stocked item has a stock row every day (warning).
+- every stocked item has a stock row every day (warning);
+- a late file is allowed: an order line may point to a purchase order header that has not
+  landed yet (warning), but the build fails if the header is still missing after 7 days.
 
 CI ([`ci.yml`](.github/workflows/ci.yml)) rebuilds the whole project on DuckDB on every push, with no
 cloud cost. It also inserts a bad row and checks that `dbt build` fails, and it checks that the

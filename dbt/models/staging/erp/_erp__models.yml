@@ -80,6 +80,11 @@ models:
               arguments:
                 to: ref('stg_erp__purchase_orders')
                 field: po_number
+              config:
+                severity: warn  # a PO header file can arrive up to 3 days after its lines;
+                                # assert_po_headers_arrive_within_7_days fails if one never does
+      - name: data_date
+        description: Data date of the file the line came from (used by the late-file test).
       - name: qty_ordered
         data_tests: [not_null, not_negative]
 
